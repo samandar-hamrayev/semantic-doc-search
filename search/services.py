@@ -25,13 +25,14 @@ class SearchResult:
     document_id: int
     document_title: str
     page_number: int
+    text: str
     snippet_html: str
     full_html: str
     score: float
     percent: int
 
 
-def search(query: str) -> list[SearchResult]:
+def search(query: str, limit: int | None = None) -> list[SearchResult]:
     """Return the best passages for a free-text query, sorted by the displayed percentage."""
     normalized = normalize(query)
     if not normalized:
@@ -45,7 +46,7 @@ def search(query: str) -> list[SearchResult]:
     )
     chunks = {chunk.pk: chunk for chunk in repositories.with_cosine(candidate_ids, query_vector)}
     scored = _final_scores(normalized, list(chunks.values()))
-    selected = select_results(scored, settings.RESULTS_LIMIT, settings.DEDUPE_BY_PAGE)
+    selected = select_results(scored, limit or settings.RESULTS_LIMIT, settings.DEDUPE_BY_PAGE)
     terms = query_terms(query, MIN_PREFIX_TOKEN_LENGTH)
     return [_to_result(chunks[item.chunk_id], item.score, terms) for item in selected]
 
@@ -67,6 +68,7 @@ def _to_result(chunk: Chunk, score: float, terms: list[str]) -> SearchResult:
         document_id=chunk.document_id,
         document_title=chunk.document.title,
         page_number=chunk.page_number,
+        text=chunk.text,
         snippet_html=snippet(chunk.text, terms, settings.SNIPPET_CHARS),
         full_html=highlight(chunk.text, terms),
         score=score,

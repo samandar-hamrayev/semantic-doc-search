@@ -1,5 +1,7 @@
 # Semantic Doc Search
 
+[![CI](https://github.com/samandar-hamrayev/semantic-doc-search/actions/workflows/ci.yml/badge.svg)](https://github.com/samandar-hamrayev/semantic-doc-search/actions/workflows/ci.yml)
+
 O'zbek tilidagi (lotin va kirill) PDF hujjatlar bo'yicha **ma'no bo'yicha qidiruv** tizimi. Foydalanuvchi savol yozadi (masalan, «ish haqi qanday hisoblanadi»), tizim esa barcha yuklangan hujjatlardan ma'nosi eng yaqin 10 ta parchani topib, **fayl nomi, sahifa raqami, matn parchasi va o'xshashlik foizi** bilan, foiz bo'yicha kamayish tartibida ko'rsatadi.
 
 Texnologiyalar: Django 5.2, PostgreSQL 17 + pgvector, Celery + Redis, `BAAI/bge-m3` embedding modeli, HTMX. Hech qanday pullik API yoki kalit talab qilinmaydi, model internetsiz ishlaydi.
@@ -165,7 +167,13 @@ Foizni qanday tushunish kerak:
 
 ---
 
-## 4. Cheklovlar va yaxshilash yo'llari
+## 4. Sinov so'rovlari va natijalar
+
+Haqiqiy o'zbekcha hujjatlar (lex.uz) bo'yicha 5+ so'rov, skrinshotlar va baholash (recall@10, MRR) natijalari shu yerda bo'ladi.
+
+---
+
+## 5. Cheklovlar va yaxshilash yo'llari
 
 | Cheklov | Sababi | Yaxshilash yo'li |
 |---|---|---|
@@ -182,6 +190,33 @@ Foizni qanday tushunish kerak:
 | Autentifikatsiya yo'q | Topshiriqda talab qilinmagan | Django auth, foydalanuvchiga xos hujjatlar |
 
 ---
+
+## JSON API
+
+```bash
+curl "http://localhost:8000/api/search/?q=ish+haqi+qanday+hisoblanadi&limit=5"
+```
+
+```json
+{
+  "query": "ish haqi qanday hisoblanadi",
+  "count": 5,
+  "results": [
+    {"document_id": 3, "document": "mehnat_kodeksi.pdf", "page": 2, "percent": 69,
+     "score": 0.6912, "text": "Ish haqi xodimning malakasi…", "url": "/documents/3/file/#page=2"}
+  ]
+}
+```
+
+`limit` — 1 dan `RESULTS_LIMIT` gacha (standart 10). Xato parametrlarda `400` va o'zbekcha `error` xabari qaytadi.
+
+## Testlar
+
+```bash
+make test
+```
+
+Testlar container ichida haqiqiy PostgreSQL + pgvector bilan ishlaydi, lekin model yuklamaydi: soxta (hashing) embedder ishlatiladi, Celery vazifalari sinxron bajariladi. Har bir push'da GitHub Actions `ruff` va `pytest` ni ishga tushiradi.
 
 ## Litsenziya
 
