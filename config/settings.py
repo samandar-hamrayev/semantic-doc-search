@@ -132,6 +132,7 @@ VECTOR_CANDIDATES = env_int("VECTOR_CANDIDATES", 30)
 FTS_CANDIDATES = env_int("FTS_CANDIDATES", 30)
 RESULTS_LIMIT = env_int("RESULTS_LIMIT", 10)
 DEDUPE_BY_PAGE = env_bool("DEDUPE_BY_PAGE", True)
+SNIPPET_CHARS = env_int("SNIPPET_CHARS", 350)
 
 # Celery: Redis is only the broker; task state lives in Document.status.
 CELERY_BROKER_URL = env_str("REDIS_URL", "redis://redis:6379/0")

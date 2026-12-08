@@ -1,8 +1,14 @@
 <article class="result-card">
   <header class="result-card__header">
-    <span class="result-card__title">{{ result.document_title }}</span>
+    <a class="result-card__title" href="{% url 'documents:file' result.document_id %}#page={{ result.page_number }}"
+       target="_blank" rel="noopener">{{ result.document_title }}</a>
     <span class="result-card__page">{{ result.page_number }}-sahifa</span>
     <span class="result-card__score">{{ result.percent }}%</span>
   </header>
-  <p class="result-card__snippet">{{ result.text|truncatechars:350 }}</p>
+  {# snippet_html and full_html are escaped by core.highlight before <mark> is added #}
+  <p class="result-card__snippet">{{ result.snippet_html|safe }}</p>
+  <details class="result-card__details">
+    <summary>To'liq parcha</summary>
+    <p>{{ result.full_html|safe }}</p>
+  </details>
 </article>

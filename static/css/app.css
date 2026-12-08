@@ -129,6 +129,8 @@ body {
 
 .doc-list__title {
   overflow: hidden;
+  color: var(--color-text);
+  text-decoration: none;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -246,4 +248,34 @@ body {
 .result-card__snippet {
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+.doc-list__note {
+  font-size: 0.8rem;
+  color: #7d4e00;
+}
+
+.result-card__title {
+  color: var(--color-accent);
+  text-decoration: none;
+}
+
+.result-card__title:hover {
+  text-decoration: underline;
+}
+
+.result-card mark {
+  padding: 0 2px;
+  background: #fff3b0;
+  border-radius: 3px;
+}
+
+.result-card__details {
+  margin-top: 8px;
+  font-size: 0.9rem;
+  color: var(--color-muted);
+}
+
+.result-card__details summary {
+  cursor: pointer;
 }

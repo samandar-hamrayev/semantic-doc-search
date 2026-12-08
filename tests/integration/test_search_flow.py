@@ -59,6 +59,21 @@ def test_results_partial_and_full_page(client: Client, indexed_pdf: int) -> None
     assert "2-sahifa" in full and "<html" in full
 
 
+def test_results_highlight_terms_and_link_to_page(client: Client, indexed_pdf: int) -> None:
+    body = client.get("/search/", {"q": "ish haqi"}, HTTP_HX_REQUEST="true").content.decode()
+
+    assert "<mark>haqi</mark>" in body
+    assert f"/documents/{indexed_pdf}/file/#page=2" in body
+
+
+def test_file_view_serves_pdf_inline(client: Client, indexed_pdf: int) -> None:
+    response = client.get(f"/documents/{indexed_pdf}/file/")
+
+    assert response["Content-Type"] == "application/pdf"
+    assert response["Content-Disposition"].startswith("inline")
+    assert b"".join(response.streaming_content).startswith(b"%PDF")
+
+
 def test_no_results_message(client: Client) -> None:
     response = client.get("/search/", {"q": "ish haqi"}, HTTP_HX_REQUEST="true")
 

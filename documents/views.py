@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from django.http import Http404, HttpRequest, HttpResponse
+from django.conf import settings
+from django.http import FileResponse, Http404, HttpRequest, HttpResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_GET, require_POST
 
@@ -43,8 +44,23 @@ def delete(request: HttpRequest, pk: int) -> HttpResponse:
     return _render_list(request)
 
 
+@require_GET
+def serve_file(request: HttpRequest, pk: int) -> FileResponse:
+    """Stream the stored PDF inline so the browser can open it at a #page anchor."""
+    document = repositories.get_document(pk)
+    if document is None or not document.file.storage.exists(document.file.name):
+        raise Http404
+    return FileResponse(
+        document.file.open("rb"), content_type="application/pdf", filename=document.title
+    )
+
+
 def _render_list(request: HttpRequest) -> HttpResponse:
     """Render the list partial, polling only while some document is being indexed."""
     documents = repositories.list_documents()
-    context = {"documents": documents, "has_active": any(d.is_active for d in documents)}
+    context = {
+        "documents": documents,
+        "has_active": any(d.is_active for d in documents),
+        "current_model": settings.EMBEDDING_MODEL,
+    }
     return render(request, "documents/_list.html", context)

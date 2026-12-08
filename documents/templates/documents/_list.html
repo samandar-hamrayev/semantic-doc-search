@@ -3,12 +3,19 @@
   {% for doc in documents %}
     <div class="doc-list__item">
       <div class="doc-list__info">
-        <span class="doc-list__title">{{ doc.title }}</span>
+        <a class="doc-list__title" href="{% url 'documents:file' doc.pk %}" target="_blank" rel="noopener">{{ doc.title }}</a>
         <span class="doc-list__meta">
           {% if doc.page_count %}{{ doc.page_count }} sahifa · {% endif %}{{ doc.size_bytes|filesizeformat }}
         </span>
+        {% if doc.status == "no_text" %}
+          <span class="doc-list__note">Skanerlangan PDF: matn qatlami yo'q, qidiruvda qatnashmaydi (OCR talab qilinadi).</span>
+        {% elif doc.status == "ready" and doc.embedding_model != current_model %}
+          <span class="doc-list__note">Boshqa model bilan indekslangan — qayta indekslang (make reindex).</span>
+        {% elif doc.status == "failed" %}
+          <span class="doc-list__note">Faylni o'qib bo'lmadi: {{ doc.error_message|truncatechars:120 }}</span>
+        {% endif %}
       </div>
-      <span class="doc-list__status doc-list__status--{{ doc.status }}" {% if doc.error_message %}title="{{ doc.error_message }}"{% endif %}>
+      <span class="doc-list__status doc-list__status--{{ doc.status }}">
         {{ doc.get_status_display }}{% if doc.status == "processing" and doc.page_count %} {{ doc.pages_done }}/{{ doc.page_count }}{% endif %}
       </span>
       <button class="doc-list__delete" type="button"

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from django.conf import settings
 
+from core.highlight import highlight, query_terms, snippet
 from core.scoring import ScoredChunk, merge_candidates, select_results, to_percent
 from core.textnorm import normalize, prefix_tsquery
 from documents.embedder import get_embedder
@@ -23,7 +24,8 @@ class SearchResult:
     document_id: int
     document_title: str
     page_number: int
-    text: str
+    snippet_html: str
+    full_html: str
     score: float
     percent: int
 
@@ -46,16 +48,18 @@ def search(query: str) -> list[SearchResult]:
         for chunk in chunks.values()
     ]
     selected = select_results(scored, settings.RESULTS_LIMIT, settings.DEDUPE_BY_PAGE)
-    return [_to_result(chunks[item.chunk_id], item.score) for item in selected]
+    terms = query_terms(query, MIN_PREFIX_TOKEN_LENGTH)
+    return [_to_result(chunks[item.chunk_id], item.score, terms) for item in selected]
 
 
-def _to_result(chunk: Chunk, score: float) -> SearchResult:
-    """Build the presentation object for one chunk."""
+def _to_result(chunk: Chunk, score: float, terms: list[str]) -> SearchResult:
+    """Build the presentation object for one chunk, with highlighted, escaped HTML."""
     return SearchResult(
         document_id=chunk.document_id,
         document_title=chunk.document.title,
         page_number=chunk.page_number,
-        text=chunk.text,
+        snippet_html=snippet(chunk.text, terms, settings.SNIPPET_CHARS),
+        full_html=highlight(chunk.text, terms),
         score=score,
         percent=to_percent(score),
     )
