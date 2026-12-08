@@ -1,0 +1,116 @@
+"""Integration tests for upload, background indexing and deletion."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import Client
+
+from documents.exceptions import UploadError
+from documents.models import Chunk, Document, DocumentStatus
+from documents.services import delete_document, upload_document
+from documents.tasks import index_document
+
+pytestmark = pytest.mark.django_db(transaction=True)
+
+
+def _upload(path: Path, name: str = "kodeks.pdf") -> SimpleUploadedFile:
+    return SimpleUploadedFile(name, path.read_bytes(), content_type="application/pdf")
+
+
+def _blank_pdf(tmp_path: Path) -> Path:
+    import pymupdf
+
+    path = tmp_path / "scan.pdf"
+    with pymupdf.open() as doc:
+        doc.new_page()
+        doc.save(path)
+    return path
+
+
+def test_upload_indexes_document_page_by_page(sample_pdf: Path) -> None:
+    document = upload_document(_upload(sample_pdf))
+
+    document.refresh_from_db()
+    assert document.status == DocumentStatus.READY
+    assert (document.page_count, document.pages_done, document.text_pages) == (4, 4, 3)
+    pages = set(Chunk.objects.filter(document=document).values_list("page_number", flat=True))
+    assert pages == {1, 2, 3}
+    chunk = Chunk.objects.get(document=document, page_number=3)
+    assert "ta'tili" in chunk.text_normalized
+    assert chunk.search_vector is not None
+
+
+def test_duplicate_upload_is_rejected(sample_pdf: Path) -> None:
+    upload_document(_upload(sample_pdf))
+
+    with pytest.raises(UploadError, match="allaqachon yuklangan"):
+        upload_document(_upload(sample_pdf, name="copy.pdf"))
+    assert Document.objects.count() == 1
+
+
+def test_pdf_without_text_layer_is_marked_no_text(tmp_path: Path) -> None:
+    document = upload_document(_upload(_blank_pdf(tmp_path)))
+
+    document.refresh_from_db()
+    assert document.status == DocumentStatus.NO_TEXT
+    assert not Chunk.objects.filter(document=document).exists()
+
+
+def test_delete_removes_chunks_and_file(sample_pdf: Path) -> None:
+    document = upload_document(_upload(sample_pdf))
+    file_path = Path(document.file.path)
+
+    assert delete_document(document.pk)
+
+    assert not Chunk.objects.exists()
+    assert not file_path.exists()
+
+
+def test_task_for_missing_document_exits_quietly() -> None:
+    index_document(999_999)
+
+    assert not Document.objects.exists()
+
+
+@pytest.mark.parametrize(
+    ("name", "content", "message"),
+    [
+        ("notes.txt", b"%PDF-1.7", "Faqat PDF"),
+        ("fake.pdf", b"hello world", "PDF formatida emas"),
+    ],
+)
+def test_upload_view_rejects_invalid_files(
+    client: Client, name: str, content: bytes, message: str
+) -> None:
+    response = client.post("/documents/upload/", {"file": SimpleUploadedFile(name, content)})
+
+    assert message in response.content.decode()
+    assert not Document.objects.exists()
+
+
+def test_upload_view_triggers_list_refresh(client: Client, sample_pdf: Path) -> None:
+    response = client.post("/documents/upload/", {"file": _upload(sample_pdf)})
+
+    assert response["HX-Trigger"] == "documents-changed"
+    assert "yuklandi" in response.content.decode()
+
+
+def _make_document(status: str) -> Document:
+    return Document.objects.create(
+        title=f"{status}.pdf",
+        file=f"documents/{status}.pdf",
+        sha256=status,
+        size_bytes=1,
+        status=status,
+    )
+
+
+def test_list_polls_only_while_indexing(client: Client) -> None:
+    _make_document(DocumentStatus.READY)
+    assert "every 3s" not in client.get("/documents/").content.decode()
+
+    _make_document(DocumentStatus.PROCESSING)
+    assert "every 3s" in client.get("/documents/").content.decode()

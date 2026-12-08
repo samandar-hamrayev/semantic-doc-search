@@ -19,8 +19,8 @@ up: .env ## Build and start the stack in the background
 down: ## Stop the stack (data volumes are kept)
 	$(COMPOSE) down
 
-logs: ## Follow web logs
-	$(COMPOSE) logs -f --tail=100 web
+logs: ## Follow web and worker logs
+	$(COMPOSE) logs -f --tail=100 web worker
 
 ps: ## Show container status
 	$(COMPOSE) ps

@@ -1,17 +1,26 @@
+# web and worker share one image; only the command differs.
+x-app: &app
+  build: .
+  image: semantic-doc-search-app
+  env_file: .env
+  volumes:
+    - media:/app/media
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_started
+  restart: unless-stopped
+
 services:
   web:
-    build: .
-    env_file: .env
+    <<: *app
     ports:
       - "${WEB_PORT:-8000}:8000"
-    volumes:
-      - media:/app/media
-    depends_on:
-      db:
-        condition: service_healthy
-      redis:
-        condition: service_started
-    restart: unless-stopped
+
+  worker:
+    <<: *app
+    command: ["celery", "-A", "config", "worker", "--pool", "solo", "--concurrency", "1", "--loglevel", "INFO"]
 
   db:
     image: pgvector/pgvector:pg17

@@ -1,0 +1,11 @@
+<form class="upload-form" hx-post="{% url 'documents:upload' %}" hx-encoding="multipart/form-data"
+      hx-swap="outerHTML" hx-disabled-elt="find button">
+  {% csrf_token %}
+  <input class="upload-form__input" type="file" name="file" accept=".pdf,application/pdf" required>
+  <button class="upload-form__button" type="submit">Yuklash</button>
+  {% if form.file.errors %}
+    <p class="upload-form__message upload-form__message--error">{{ form.file.errors.0 }}</p>
+  {% elif uploaded %}
+    <p class="upload-form__message upload-form__message--ok">«{{ uploaded.title }}» yuklandi va navbatga qo'yildi.</p>
+  {% endif %}
+</form>

@@ -45,6 +45,8 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.postgres",
+    "documents",
 ]
 
 MIDDLEWARE = [
@@ -104,6 +106,18 @@ STORAGES = {
 
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+# Indexing
+EMBEDDING_DIM = env_int("EMBEDDING_DIM", 1024)
+CHUNK_WORDS = env_int("CHUNK_WORDS", 150)
+CHUNK_OVERLAP_WORDS = env_int("CHUNK_OVERLAP_WORDS", 30)
+MAX_UPLOAD_MB = env_int("MAX_UPLOAD_MB", 50)
+
+# Celery: Redis is only the broker; task state lives in Document.status.
+CELERY_BROKER_URL = env_str("REDIS_URL", "redis://redis:6379/0")
+CELERY_TASK_IGNORE_RESULT = True
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 
 LOGGING = {
     "version": 1,

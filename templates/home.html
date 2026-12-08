@@ -5,4 +5,10 @@
   <h1 class="hero__title">Hujjatlar bo'yicha semantik qidiruv</h1>
   <p class="hero__text">PDF hujjatlarni yuklang va ma'nosi bo'yicha qidiring.</p>
 </section>
+
+<section class="panel">
+  <h2 class="panel__title">Hujjatlar</h2>
+  {% include "documents/_upload_form.html" %}
+  <div id="doc-list" hx-get="{% url 'documents:list' %}" hx-trigger="load, documents-changed from:body"></div>
+</section>
 {% endblock %}

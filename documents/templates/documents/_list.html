@@ -1,0 +1,21 @@
+<div class="doc-list"
+     {% if has_active %}hx-get="{% url 'documents:list' %}" hx-trigger="every 3s" hx-target="#doc-list"{% endif %}>
+  {% for doc in documents %}
+    <div class="doc-list__item">
+      <div class="doc-list__info">
+        <span class="doc-list__title">{{ doc.title }}</span>
+        <span class="doc-list__meta">
+          {% if doc.page_count %}{{ doc.page_count }} sahifa · {% endif %}{{ doc.size_bytes|filesizeformat }}
+        </span>
+      </div>
+      <span class="doc-list__status doc-list__status--{{ doc.status }}" {% if doc.error_message %}title="{{ doc.error_message }}"{% endif %}>
+        {{ doc.get_status_display }}{% if doc.status == "processing" and doc.page_count %} {{ doc.pages_done }}/{{ doc.page_count }}{% endif %}
+      </span>
+      <button class="doc-list__delete" type="button"
+              hx-post="{% url 'documents:delete' doc.pk %}" hx-target="#doc-list"
+              hx-confirm="«{{ doc.title }}» o'chirilsinmi?">O'chirish</button>
+    </div>
+  {% empty %}
+    <p class="doc-list__empty">Hali hujjat yuklanmagan.</p>
+  {% endfor %}
+</div>
