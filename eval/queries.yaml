@@ -1,0 +1,49 @@
+# Labelled evaluation queries. A query counts as a hit when a result comes from `document`
+# and its page is in `pages`. Pages were checked by hand against the PDF text.
+# Corpus (see README): Mehnat kodeksi 12–18-boblar (Latin, lex.uz), the state pension law
+# (Cyrillic, lex.uz) and the uz.wikipedia "Toshkent" article (non-legal).
+
+documents:
+  labour: Mehnat_kodeksi_12-18_boblar.pdf
+  pension: Pensiya_taminoti_qonuni_kirill.pdf
+  tashkent: Toshkent_vikipediya.pdf
+
+queries:
+  # Pay: synonyms maosh / oylik / ish haqi
+  - {query: "maosh qanday hisoblanadi", document: labour, pages: [42, 43, 44]}
+  - {query: "oylik maosh qachon beriladi", document: labour, pages: [45, 46]}
+  - {query: "eng kam ish haqi qancha", document: labour, pages: [43]}
+  - {query: "maosh", document: labour, pages: [42, 43, 44, 45]}
+  - {query: "ish haqi", document: labour, pages: [42, 43, 44, 45]}
+  - {query: "Иш ҳақи қачон тўланади", document: labour, pages: [45, 46]}
+  - {query: "ish haqidan qancha ushlab qolish mumkin", document: labour, pages: [49, 50]}
+  - {query: "qo'shimcha ishlagan soatlarim uchun pul to'lanadimi", document: labour, pages: [30, 48]}
+  - {query: "tungi smenada ishlaganlik uchun to'lov", document: labour, pages: [49]}
+  # Leave and rest time: ta'til / dam olish
+  - {query: "yillik ta'til necha kun", document: labour, pages: [36, 37]}
+  - {query: "dam olish kunlari qaysilar", document: labour, pages: [35]}
+  - {query: "bayram kunlari ishlasam qancha haq olaman", document: labour, pages: [35, 48]}
+  - {query: "ish haqi saqlanmaydigan ta'til", document: labour, pages: [42]}
+  - {query: "ta'til", document: labour, pages: [36, 37, 38, 39, 40, 41]}
+  - {query: "haftasiga necha soat ishlash kerak", document: labour, pages: [29]}
+  # Hiring and dismissal; includes the common h/x typo "hodim"
+  - {query: "hodimni ishdan bo'shatish", document: labour, pages: [19, 20, 21]}
+  - {query: "o'z xohishim bilan ishdan ketmoqchiman", document: labour, pages: [18]}
+  - {query: "ishdan bo'shatilganda qancha pul beriladi", document: labour, pages: [24, 25, 46]}
+  - {query: "sinov muddati necha oy", document: labour, pages: [10]}
+  - {query: "mehnat shartnomasi qanday rasmiylashtiriladi", document: labour, pages: [1, 2, 3]}
+  - {query: "ishga kirishda qanday hujjatlar talab qilinadi", document: labour, pages: [8]}
+  - {query: "komandirovka xarajatlari qoplanadimi", document: labour, pages: [55]}
+  - {query: "intizomiy jazo turlari", document: labour, pages: [62, 63]}
+  # Pension law in Cyrillic, queried in Latin
+  - {query: "pensiyaga necha yoshda chiqiladi", document: pension, pages: [2]}
+  - {query: "nogironlik pensiyasi qanday tayinlanadi", document: pension, pages: [4]}
+  - {query: "boquvchisini yo'qotganlik pensiyasi kimlarga beriladi", document: pension, pages: [4, 5]}
+  - {query: "pensiya miqdori qanday hisoblanadi", document: pension, pages: [6, 7]}
+  - {query: "ish staji qanday tasdiqlanadi", document: pension, pages: [10]}
+  - {query: "pensiyadan soliq olinadimi", document: pension, pages: [15]}
+  # General (non-legal) text
+  - {query: "Toshkentda qancha odam yashaydi", document: tashkent, pages: [1]}
+  - {query: "Toshkentdagi kuchli yer silkinishi", document: tashkent, pages: [1, 6, 8]}
+  - {query: "metro", document: tashkent, pages: [5, 6, 7, 8, 12, 14]}
+  - {query: "shaharning qadimgi tarixi", document: tashkent, pages: [1, 2, 3, 11]}
