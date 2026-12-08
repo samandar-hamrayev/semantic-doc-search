@@ -120,6 +120,9 @@ EMBEDDER_BACKEND = env_str("EMBEDDER_BACKEND", "sentence_transformers")
 EMBEDDING_MODEL = env_str("EMBEDDING_MODEL", "BAAI/bge-m3")
 EMBEDDING_DIM = env_int("EMBEDDING_DIM", 1024)
 EMBED_BATCH_SIZE = env_int("EMBED_BATCH_SIZE", 16)
+# Extra text prepended to queries/passages, for models whose config has no prompts ("\n" allowed).
+EMBEDDING_QUERY_PREFIX = env_str("EMBEDDING_QUERY_PREFIX", "").replace("\\n", "\n")
+EMBEDDING_PASSAGE_PREFIX = env_str("EMBEDDING_PASSAGE_PREFIX", "").replace("\\n", "\n")
 TORCH_NUM_THREADS = env_optional_int("TORCH_NUM_THREADS")
 
 # Reranking (opt-in: adds ~2.3 GB of RAM and image size)

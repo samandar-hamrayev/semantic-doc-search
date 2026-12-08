@@ -39,9 +39,8 @@ def test_resolves_baked_model_folder(tmp_path: Path) -> None:
     assert resolve_model_path(tmp_path, "intfloat/e5-base") == "intfloat/e5-base"
 
 
-def test_only_e5_models_get_prefixes_and_loading_is_lazy() -> None:
-    e5 = SentenceTransformerEmbedder("intfloat/multilingual-e5-base", "x", 768, 16)
-    bge = SentenceTransformerEmbedder("BAAI/bge-m3", "x", 1024, 16)
+def test_sentence_transformer_embedder_loads_lazily() -> None:
+    embedder = SentenceTransformerEmbedder("BAAI/bge-m3", "x", 1024, 16, query_prefix="q: ")
 
-    assert e5.uses_e5_prefixes and not bge.uses_e5_prefixes
-    assert not bge.is_loaded
+    assert embedder.query_prefix == "q: "
+    assert not embedder.is_loaded

@@ -20,4 +20,6 @@ def get_embedder() -> Embedder:
         dimension=settings.EMBEDDING_DIM,
         batch_size=settings.EMBED_BATCH_SIZE,
         num_threads=settings.TORCH_NUM_THREADS,
+        query_prefix=settings.EMBEDDING_QUERY_PREFIX,
+        passage_prefix=settings.EMBEDDING_PASSAGE_PREFIX,
     )

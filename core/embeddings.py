@@ -51,14 +51,17 @@ class SentenceTransformerEmbedder:
         dimension: int,
         batch_size: int,
         num_threads: int | None = None,
+        query_prefix: str = "",
+        passage_prefix: str = "",
     ) -> None:
         self.model_id = model_id
         self.model_path = model_path
         self.dimension = dimension
         self.batch_size = batch_size
         self.num_threads = num_threads
-        # e5 models were trained with these prefixes; bge-m3 needs none.
-        self.uses_e5_prefixes = "e5" in model_id.lower()
+        # Only for models whose config lacks query/document prompts (e.g. e5-instruct).
+        self.query_prefix = query_prefix
+        self.passage_prefix = passage_prefix
         self._model: Any = None
 
     @property
@@ -71,18 +74,18 @@ class SentenceTransformerEmbedder:
         self._load()
 
     def embed_query(self, text: str) -> list[float]:
-        """Embed one search query."""
-        prefix = "query: " if self.uses_e5_prefixes else ""
-        return self._encode([prefix + text])[0]
+        """Embed one search query, applying the model's own query prompt if it has one."""
+        return self._encode([self.query_prefix + text], is_query=True)[0]
 
     def embed_passages(self, texts: list[str]) -> list[list[float]]:
-        """Embed a batch of passages."""
-        prefix = "passage: " if self.uses_e5_prefixes else ""
-        return self._encode([prefix + text for text in texts])
+        """Embed a batch of passages, applying the model's own document prompt if it has one."""
+        return self._encode([self.passage_prefix + text for text in texts], is_query=False)
 
-    def _encode(self, texts: list[str]) -> list[list[float]]:
+    def _encode(self, texts: list[str], is_query: bool) -> list[list[float]]:
         """Run the model and return unit-length vectors as plain lists."""
-        vectors = self._load().encode(
+        model = self._load()
+        encode = model.encode_query if is_query else model.encode_document
+        vectors = encode(
             texts,
             batch_size=self.batch_size,
             normalize_embeddings=True,
