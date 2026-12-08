@@ -1,0 +1,10 @@
+<section class="results">
+  {% if results %}
+    <p class="results__summary">«{{ query }}» bo'yicha {{ results|length }} ta natija</p>
+    {% for result in results %}
+      {% include "search/_result_item.html" %}
+    {% endfor %}
+  {% else %}
+    <p class="results__empty">Hech narsa topilmadi. So'rovni boshqacha ifodalab ko'ring.</p>
+  {% endif %}
+</section>

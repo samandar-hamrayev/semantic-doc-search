@@ -1,12 +1,11 @@
-"""Project-level views: health check and home page."""
+"""Project-level views: health check."""
 
 from __future__ import annotations
 
 import logging
 
 from django.db import DatabaseError, connection
-from django.http import HttpRequest, HttpResponse, JsonResponse
-from django.shortcuts import render
+from django.http import HttpRequest, JsonResponse
 
 from documents.embedder import get_embedder
 
@@ -23,8 +22,3 @@ def health(request: HttpRequest) -> JsonResponse:
         logger.exception("Health check: database is unreachable")
         return JsonResponse({"db": "error", "model_loaded": model_loaded}, status=503)
     return JsonResponse({"db": "ok", "model_loaded": model_loaded})
-
-
-def home(request: HttpRequest) -> HttpResponse:
-    """Render the landing page."""
-    return render(request, "home.html")

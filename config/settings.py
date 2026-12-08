@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "django.contrib.postgres",
     "documents",
+    "search",
 ]
 
 MIDDLEWARE = [
@@ -125,6 +126,12 @@ TORCH_NUM_THREADS = env_optional_int("TORCH_NUM_THREADS")
 CHUNK_WORDS = env_int("CHUNK_WORDS", 150)
 CHUNK_OVERLAP_WORDS = env_int("CHUNK_OVERLAP_WORDS", 30)
 MAX_UPLOAD_MB = env_int("MAX_UPLOAD_MB", 50)
+
+# Search
+VECTOR_CANDIDATES = env_int("VECTOR_CANDIDATES", 30)
+FTS_CANDIDATES = env_int("FTS_CANDIDATES", 30)
+RESULTS_LIMIT = env_int("RESULTS_LIMIT", 10)
+DEDUPE_BY_PAGE = env_bool("DEDUPE_BY_PAGE", True)
 
 # Celery: Redis is only the broker; task state lives in Document.status.
 CELERY_BROKER_URL = env_str("REDIS_URL", "redis://redis:6379/0")

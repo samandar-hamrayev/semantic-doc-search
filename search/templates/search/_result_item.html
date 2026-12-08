@@ -1,0 +1,8 @@
+<article class="result-card">
+  <header class="result-card__header">
+    <span class="result-card__title">{{ result.document_title }}</span>
+    <span class="result-card__page">{{ result.page_number }}-sahifa</span>
+    <span class="result-card__score">{{ result.percent }}%</span>
+  </header>
+  <p class="result-card__snippet">{{ result.text|truncatechars:350 }}</p>
+</article>

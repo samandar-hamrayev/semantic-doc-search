@@ -1,0 +1,65 @@
+"""Integration tests for hybrid search over indexed documents."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import Client
+
+from documents.models import DocumentStatus
+from documents.repositories import update_document
+from documents.services import upload_document
+from search.services import search
+
+pytestmark = pytest.mark.django_db(transaction=True)
+
+
+@pytest.fixture
+def indexed_pdf(sample_pdf: Path) -> int:
+    upload = SimpleUploadedFile("mehnat.pdf", sample_pdf.read_bytes())
+    return upload_document(upload).pk
+
+
+def test_finds_the_page_that_answers_the_query(indexed_pdf: int) -> None:
+    results = search("ish haqi qanday hisoblanadi")
+
+    assert results[0].page_number == 2
+    assert results[0].document_title == "mehnat.pdf"
+
+
+def test_results_are_sorted_by_displayed_percent(indexed_pdf: int) -> None:
+    results = search("mehnat ta'tili")
+
+    percents = [r.percent for r in results]
+    assert percents == sorted(percents, reverse=True)
+    assert len({(r.document_id, r.page_number) for r in results}) == len(results)
+
+
+def test_cyrillic_query_matches_latin_text(indexed_pdf: int) -> None:
+    assert search("Иш ҳақи ҳисобланади")[0].page_number == 2
+
+
+def test_documents_not_ready_are_excluded(indexed_pdf: int) -> None:
+    update_document(indexed_pdf, status=DocumentStatus.PROCESSING)
+
+    assert search("ish haqi") == []
+
+
+def test_blank_query_returns_nothing() -> None:
+    assert search("   ") == []
+
+
+def test_results_partial_and_full_page(client: Client, indexed_pdf: int) -> None:
+    partial = client.get("/search/", {"q": "ish haqi"}, HTTP_HX_REQUEST="true").content.decode()
+    full = client.get("/search/", {"q": "ish haqi"}).content.decode()
+
+    assert "2-sahifa" in partial and "<html" not in partial
+    assert "2-sahifa" in full and "<html" in full
+
+
+def test_no_results_message(client: Client) -> None:
+    response = client.get("/search/", {"q": "ish haqi"}, HTTP_HX_REQUEST="true")
+
+    assert "Hech narsa topilmadi" in response.content.decode()

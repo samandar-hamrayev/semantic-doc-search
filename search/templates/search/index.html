@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero">
+  <h1 class="hero__title">Hujjatlar bo'yicha semantik qidiruv</h1>
+  <p class="hero__text">Savolingizni yozing — ma'nosi bo'yicha eng yaqin 10 ta parcha topiladi.</p>
+</section>
+
+<form class="search-form" action="{% url 'search:results' %}" method="get"
+      hx-get="{% url 'search:results' %}" hx-target="#results" hx-push-url="true"
+      hx-indicator=".search-form__spinner">
+  <input class="search-form__input" type="search" name="q" value="{{ query }}"
+         placeholder="Masalan: ish haqi qanday hisoblanadi" autofocus required>
+  <button class="search-form__button" type="submit">Qidirish</button>
+  <span class="search-form__spinner htmx-indicator">Qidirilmoqda…</span>
+</form>
+
+<div id="results">
+  {% if query %}{% include "search/_results.html" %}{% endif %}
+</div>
+
+<section class="panel">
+  <h2 class="panel__title">Hujjatlar</h2>
+  {% include "documents/_upload_form.html" %}
+  <div id="doc-list" hx-get="{% url 'documents:list' %}" hx-trigger="load, documents-changed from:body"></div>
+</section>
+{% endblock %}
