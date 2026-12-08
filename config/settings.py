@@ -125,6 +125,7 @@ TORCH_NUM_THREADS = env_optional_int("TORCH_NUM_THREADS")
 # Reranking (opt-in: adds ~2.3 GB of RAM and image size)
 RERANK_ENABLED = env_bool("RERANK_ENABLED", False)
 RERANK_MODEL = env_str("RERANK_MODEL", "BAAI/bge-reranker-v2-m3")
+RERANK_CANDIDATES = env_int("RERANK_CANDIDATES", 20)
 
 # Indexing
 CHUNK_WORDS = env_int("CHUNK_WORDS", 150)

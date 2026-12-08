@@ -68,6 +68,8 @@ Barcha o'zgaruvchilar `.env.example` da standart qiymatlari bilan berilgan. Asos
 | `DEDUPE_BY_PAGE` | `true` | Bitta sahifadan faqat eng yaxshi parcha |
 | `MAX_UPLOAD_MB` | `50` | Fayl hajmi chegarasi |
 | `TORCH_NUM_THREADS` | bo'sh (barcha yadrolar) | Umumiy serverda CPU ni cheklash |
+| `RERANK_ENABLED` | `false` | Cross-encoder reranker (pastga qarang); o'zgartirgach `make up` |
+| `RERANK_CANDIDATES` | `20` | Reranker baholaydigan eng yaxshi cosine nomzodlar soni |
 
 ### `make` buyruqlari
 
@@ -142,6 +144,22 @@ Nima uchun gibrid: dense vektorlar ma'noni yaxshi tutadi («maosh» ↔ «ish ha
 
 Taqriban eng yaqin qo'shnilarni topadigan graf indeks: millisekundlarda javob. Bizning hajmda (bir necha ming vektor) to'liq skanerlash ham yetardi, lekin HNSW qo'shimcha xarajatsiz 100 barobar kattaroq korpusda ham ishlaydi. Parametrlar pgvector standarti: `m=16, ef_construction=64`.
 
+### Ixtiyoriy reranker (`RERANK_ENABLED=true`)
+
+Cross-encoder (`BAAI/bge-reranker-v2-m3`) so'rov va parchani **birga** o'qiydi va ularning mosligini to'g'ridan-to'g'ri baholaydi — ikki mustaqil vektorni solishtirishdan aniqroq. U ikkinchi bosqich: cosine bo'yicha eng yaxshi `RERANK_CANDIDATES` (20) ta nomzodni qayta baholaydi, qolganlari tashlanadi — natijalarning hammasi bitta shkalada bo'lishi uchun.
+
+O'lchangan natijalar (6 CPU, sinov korpusi):
+
+| | Cosine (standart) | Reranker bilan |
+|---|---|---|
+| Javob vaqti | 0.2–0.6 s | **14–18 s** (~0.8 s har bir parcha uchun) |
+| Web RAM | ~0.8 GB | ~1.7 GB (+ ~2.3 GB weights page cache'da) |
+| Image | ~4 GB | ~6.3 GB |
+| «pensiyaga necha yoshda chiqiladi» | to'g'ri sahifa 71%, keyingisi 63% | to'g'ri sahifa **95%**, keyingisi 13% |
+| «maosh qachon beriladi» | to'g'ri sahifa 54% (1-o'rin) | to'g'ri sahifa 2% (1-o'rin, lekin past ishonch) |
+
+Xulosa: reranker mos va mos bo'lmagan natijalarni keskin ajratadi (95–100% va 0–15%), birinchi o'rindagi natija esa sinov korpusida o'zgarmadi. CPU'da har bir qidiruvga 15 soniyagacha qo'shgani uchun u **standart holatda o'chiq**; GPU bo'lsa yoki aniq foiz muhim bo'lsa, `.env` da `RERANK_ENABLED=true` qilib `make up` bilan yoqiladi (model build vaqtida image'ga qo'shiladi).
+
 ### Model weights image ichida
 
 Model build vaqtida image'ga yuklanadi va konteynerlar `HF_HUB_OFFLINE=1` bilan ishlaydi: ish beruvchining serverida internet bo'lmasa ham `docker compose up` yetarli. CPU-only torch ishlatiladi (CUDA bilan 2+ GB o'rniga ~200 MB).
@@ -165,6 +183,8 @@ Foizni qanday tushunish kerak:
 - `bge-m3` da cosine qiymatlari tor oraliqda to'planadi: mavzuga aloqasi yo'q matn ham ko'pincha **30–45%**, mos keladigan parchalar odatda **55–80%** oralig'ida bo'ladi. Shuning uchun foizni mutlaq baho sifatida emas, natijalar orasidagi **nisbiy yaqinlik** sifatida o'qish kerak.
 - Misol (sinov korpusida): «pensiyaga necha yoshda chiqiladi» → kirillcha pensiya sahifasi 71%, boshqa mavzudagi sahifalar 35–50%.
 
+Reranker yoqilganda foiz = `round(sigmoid(cross_encoder(q, p)) × 100)` — modelning (so'rov, parcha) juftligi uchun moslik bahosi. U 0–100% bo'ylab keng tarqaladi, lekin u ham kalibrlangan ehtimollik emas. Ikkala rejimda ham saralash va foiz bitta sondan olinadi.
+
 ---
 
 ## 4. Sinov so'rovlari va natijalar
@@ -181,8 +201,10 @@ Haqiqiy o'zbekcha hujjatlar (lex.uz) bo'yicha 5+ so'rov, skrinshotlar va baholas
 | Jadvallar, ko'p ustunli sahifalar, kolontitullar parchalarni ifloslantiradi | Oddiy matn chiqarish tartibi | Layout'ni hisobga oluvchi ekstraksiya, takrorlanuvchi header/footer filtri |
 | Kirill kitoblardagi ruscha matn ham lotinga o'giriladi | Bitta translit jadvali | Har sahifada tilni aniqlash, ruscha matnni o'girmaslik |
 | Ma'nosiz yoki mavzudan tashqari so'rovga ham 10 ta natija qaytadi (past foiz bilan) | Vektor qidiruv har doim eng yaqinlarini topadi, minimal chegara yo'q | Kalibrlangan minimal foiz chegarasi |
+| Imlo xatolari foizni pasaytiradi («hodim» → 44%, «xodim» → 56%) | Model xato yozilgan so'zni boshqa token sifatida ko'radi | Ko'p uchraydigan xatolar lug'ati yoki fuzzy full-text (`pg_trgm`) |
 | Bitta so'z, raqam yoki sana bo'yicha so'rovlar | Dense vektorlar aniq tokenlarda kuchsiz | Full-text yo'li yordam beradi; aniq moslik uchun bonus qo'shish mumkin |
-| Yaxshi natijalar ham ~60–70% ko'rinadi | `bge-m3` cosine qiymatlari siqilgan | Cross-encoder reranker yoki belgilangan to'plamda kalibrlash |
+| Yaxshi natijalar ham ~60–70% ko'rinadi | `bge-m3` cosine qiymatlari siqilgan | Reranker (lekin CPU'da sekin) yoki belgilangan to'plamda kalibrlash |
+| Reranker CPU'da sekin (~0.8 s / parcha) | 568M parametrli cross-encoder har bir juftlikni to'liq o'qiydi | GPU, ONNX/int8, kichikroq reranker yoki `RERANK_CANDIDATES` ni kamaytirish |
 | CPU'da indekslash ~2.5 daqiqa / 100 sahifa | 568M parametrli model | ONNX/int8 kvantlash, kichikroq model yoki GPU |
 | `EMBEDDING_MODEL`/`EMBEDDING_DIM` ni o'zgartirish yangi baza talab qiladi (`make clean`) | Vektor ustuni o'lchami migratsiyada belgilangan | Har bir model uchun alohida jadval |
 | O'zbek tili uchun PostgreSQL stemmer yo'q | Standart PostgreSQL'da mavjud emas | Hozir prefiks moslik; keyinchalik o'zbekcha stemmer yoki `bge-m3` sparse vazn |

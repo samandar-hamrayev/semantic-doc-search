@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from django.conf import settings
 
@@ -45,21 +45,27 @@ def search(query: str, limit: int | None = None) -> list[SearchResult]:
         ),
     )
     chunks = {chunk.pk: chunk for chunk in repositories.with_cosine(candidate_ids, query_vector)}
-    scored = _final_scores(normalized, list(chunks.values()))
+    scored = _final_scores(normalized, chunks)
     selected = select_results(scored, limit or settings.RESULTS_LIMIT, settings.DEDUPE_BY_PAGE)
     terms = query_terms(query, MIN_PREFIX_TOKEN_LENGTH)
     return [_to_result(chunks[item.chunk_id], item.score, terms) for item in selected]
 
 
-def _final_scores(normalized_query: str, chunks: list[Chunk]) -> list[ScoredChunk]:
-    """Score candidates with cosine similarity, then let the reranker set the final score."""
-    cosines = [1.0 - chunk.distance for chunk in chunks]
-    passages = [chunk.text_normalized for chunk in chunks]
-    finals = get_reranker().rerank(normalized_query, passages, cosines)
-    return [
-        ScoredChunk(chunk.pk, chunk.document_id, chunk.page_number, score)
-        for chunk, score in zip(chunks, finals, strict=True)
+def _final_scores(normalized_query: str, chunks: dict[int, Chunk]) -> list[ScoredChunk]:
+    """Score candidates by cosine similarity; if reranking, rescore the best of them."""
+    scored = [
+        ScoredChunk(chunk.pk, chunk.document_id, chunk.page_number, 1.0 - chunk.distance)
+        for chunk in chunks.values()
     ]
+    reranker = get_reranker()
+    if not reranker.is_enabled:
+        return scored
+    # Each passage costs a full cross-encoder pass on CPU, so only a cosine shortlist is reranked;
+    # the rest are dropped so that every result is scored on the same scale.
+    shortlist = select_results(scored, settings.RERANK_CANDIDATES, dedupe=False)
+    passages = [chunks[item.chunk_id].text_normalized for item in shortlist]
+    finals = reranker.rerank(normalized_query, passages, [item.score for item in shortlist])
+    return [replace(item, score=final) for item, final in zip(shortlist, finals, strict=True)]
 
 
 def _to_result(chunk: Chunk, score: float, terms: list[str]) -> SearchResult:

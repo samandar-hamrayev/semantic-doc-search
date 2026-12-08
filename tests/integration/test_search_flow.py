@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -96,6 +97,25 @@ def test_reranker_sets_order_and_displayed_percent(
     assert results[0].page_number == 3
     assert results[0].percent == 97
     assert [r.percent for r in results[1:]] == [5] * (len(results) - 1)
+
+
+def test_reranker_only_sees_the_cosine_shortlist(
+    monkeypatch: pytest.MonkeyPatch, settings: Any, indexed_pdf: int
+) -> None:
+    seen: list[int] = []
+
+    class CountingReranker(KeywordReranker):
+        def rerank(self, query: str, passages: list[str], scores: list[float]) -> list[float]:
+            seen.append(len(passages))
+            return super().rerank(query, passages, scores)
+
+    settings.RERANK_CANDIDATES = 2
+    monkeypatch.setattr("search.services.get_reranker", CountingReranker)
+
+    results = search("mehnat ta'tili ish haqi")
+
+    assert seen == [2]
+    assert len(results) <= 2
 
 
 def test_no_results_message(client: Client) -> None:
