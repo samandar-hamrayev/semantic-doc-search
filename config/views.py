@@ -8,17 +8,21 @@ from django.db import DatabaseError, connection
 from django.http import HttpRequest, JsonResponse
 
 from documents.embedder import get_embedder
+from search.reranker import get_reranker
 
 logger = logging.getLogger(__name__)
 
 
 def health(request: HttpRequest) -> JsonResponse:
-    """Report database reachability and whether the embedding model is loaded."""
-    model_loaded = get_embedder().is_loaded
+    """Report database reachability, embedding model state and reranker mode."""
+    status = {
+        "model_loaded": get_embedder().is_loaded,
+        "reranker": "enabled" if get_reranker().is_enabled else "disabled",
+    }
     try:
         with connection.cursor() as cursor:
             cursor.execute("SELECT 1")
     except DatabaseError:
         logger.exception("Health check: database is unreachable")
-        return JsonResponse({"db": "error", "model_loaded": model_loaded}, status=503)
-    return JsonResponse({"db": "ok", "model_loaded": model_loaded})
+        return JsonResponse({"db": "error", **status}, status=503)
+    return JsonResponse({"db": "ok", **status})

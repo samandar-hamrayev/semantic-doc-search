@@ -74,6 +74,30 @@ def test_file_view_serves_pdf_inline(client: Client, indexed_pdf: int) -> None:
     assert b"".join(response.streaming_content).startswith(b"%PDF")
 
 
+class KeywordReranker:
+    """Fake cross-encoder: passages mentioning ta'til are highly relevant, others are not."""
+
+    is_enabled = True
+
+    def warm_up(self) -> None:
+        pass
+
+    def rerank(self, query: str, passages: list[str], scores: list[float]) -> list[float]:
+        return [0.97 if "ta'til" in passage else 0.05 for passage in passages]
+
+
+def test_reranker_sets_order_and_displayed_percent(
+    monkeypatch: pytest.MonkeyPatch, indexed_pdf: int
+) -> None:
+    monkeypatch.setattr("search.services.get_reranker", KeywordReranker)
+
+    results = search("ish haqi")
+
+    assert results[0].page_number == 3
+    assert results[0].percent == 97
+    assert [r.percent for r in results[1:]] == [5] * (len(results) - 1)
+
+
 def test_no_results_message(client: Client) -> None:
     response = client.get("/search/", {"q": "ish haqi"}, HTTP_HX_REQUEST="true")
 

@@ -122,6 +122,10 @@ EMBEDDING_DIM = env_int("EMBEDDING_DIM", 1024)
 EMBED_BATCH_SIZE = env_int("EMBED_BATCH_SIZE", 16)
 TORCH_NUM_THREADS = env_optional_int("TORCH_NUM_THREADS")
 
+# Reranking (opt-in: adds ~2.3 GB of RAM and image size)
+RERANK_ENABLED = env_bool("RERANK_ENABLED", False)
+RERANK_MODEL = env_str("RERANK_MODEL", "BAAI/bge-reranker-v2-m3")
+
 # Indexing
 CHUNK_WORDS = env_int("CHUNK_WORDS", 150)
 CHUNK_OVERLAP_WORDS = env_int("CHUNK_OVERLAP_WORDS", 30)

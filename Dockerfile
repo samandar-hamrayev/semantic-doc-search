@@ -27,6 +27,15 @@ RUN pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
 COPY requirements.txt requirements-dev.txt ./
 RUN pip install -r requirements.txt -r requirements-dev.txt
 
+# The reranker (~2.3 GB) is baked only when RERANK_ENABLED=true is passed as BAKE_RERANKER.
+ARG BAKE_RERANKER=false
+ARG RERANK_MODEL=BAAI/bge-reranker-v2-m3
+RUN --mount=type=cache,target=/root/.cache/hf \
+    if [ "$BAKE_RERANKER" = "true" ]; then \
+        HF_HUB_OFFLINE=0 HF_HOME=/root/.cache/hf/home MODELS_STAGING_DIR=/root/.cache/hf/models \
+        python /opt/download_models.py "$RERANK_MODEL"; \
+    fi
+
 COPY --chown=app:app . .
 RUN DJANGO_SECRET_KEY=build python manage.py collectstatic --noinput \
     && mkdir -p media \

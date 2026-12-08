@@ -11,7 +11,7 @@ def test_health_reports_database_ok(client: Client) -> None:
     response = client.get("/health/")
 
     assert response.status_code == 200
-    assert response.json() == {"db": "ok", "model_loaded": True}
+    assert response.json() == {"db": "ok", "model_loaded": True, "reranker": "disabled"}
 
 
 def test_home_page_renders(client: Client) -> None:

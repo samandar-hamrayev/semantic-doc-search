@@ -4,6 +4,8 @@ x-app: &app
     context: .
     args:
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-BAAI/bge-m3}
+      BAKE_RERANKER: ${RERANK_ENABLED:-false}
+      RERANK_MODEL: ${RERANK_MODEL:-BAAI/bge-reranker-v2-m3}
   image: semantic-doc-search-app
   env_file: .env
   volumes:

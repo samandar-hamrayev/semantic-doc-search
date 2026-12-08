@@ -12,6 +12,7 @@ from core.textnorm import normalize, prefix_tsquery
 from documents.embedder import get_embedder
 from documents.models import Chunk
 from search import repositories
+from search.reranker import get_reranker
 
 # Uzbek suffixes attach to the stem, so short tokens would prefix-match almost everything.
 MIN_PREFIX_TOKEN_LENGTH = 3
@@ -43,13 +44,21 @@ def search(query: str) -> list[SearchResult]:
         ),
     )
     chunks = {chunk.pk: chunk for chunk in repositories.with_cosine(candidate_ids, query_vector)}
-    scored = [
-        ScoredChunk(chunk.pk, chunk.document_id, chunk.page_number, 1.0 - chunk.distance)
-        for chunk in chunks.values()
-    ]
+    scored = _final_scores(normalized, list(chunks.values()))
     selected = select_results(scored, settings.RESULTS_LIMIT, settings.DEDUPE_BY_PAGE)
     terms = query_terms(query, MIN_PREFIX_TOKEN_LENGTH)
     return [_to_result(chunks[item.chunk_id], item.score, terms) for item in selected]
+
+
+def _final_scores(normalized_query: str, chunks: list[Chunk]) -> list[ScoredChunk]:
+    """Score candidates with cosine similarity, then let the reranker set the final score."""
+    cosines = [1.0 - chunk.distance for chunk in chunks]
+    passages = [chunk.text_normalized for chunk in chunks]
+    finals = get_reranker().rerank(normalized_query, passages, cosines)
+    return [
+        ScoredChunk(chunk.pk, chunk.document_id, chunk.page_number, score)
+        for chunk, score in zip(chunks, finals, strict=True)
+    ]
 
 
 def _to_result(chunk: Chunk, score: float, terms: list[str]) -> SearchResult:

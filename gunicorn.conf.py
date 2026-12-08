@@ -14,7 +14,9 @@ errorlog = "-"
 
 
 def post_worker_init(worker: Any) -> None:
-    """Load the embedding model before serving so the first search is not slow."""
+    """Load the models before serving so the first search is not slow."""
     from documents.embedder import get_embedder
+    from search.reranker import get_reranker
 
     get_embedder().warm_up()
+    get_reranker().warm_up()
