@@ -1,0 +1,22 @@
+# Secrets and local config
+.env
+
+# Runtime data and large binaries
+media/
+models/
+staticfiles/
+*.pdf
+*.bin
+*.safetensors
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store

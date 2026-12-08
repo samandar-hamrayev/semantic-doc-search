@@ -1,0 +1,19 @@
+[project]
+name = "semantic-doc-search"
+version = "0.1.0"
+description = "Semantic search over Uzbek PDF documents"
+requires-python = ">=3.12"
+license = "MIT"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["staticfiles", "media", "models"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings_test"
+testpaths = ["tests"]
+addopts = "-q"

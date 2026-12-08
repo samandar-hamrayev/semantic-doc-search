@@ -1,0 +1,27 @@
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PIP_DEFAULT_TIMEOUT=120 \
+    PIP_RETRIES=10
+
+RUN useradd --create-home --uid 1000 app
+WORKDIR /app
+
+# CPU-only wheel: ~200 MB instead of 2+ GB of CUDA libraries.
+RUN pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+
+COPY requirements.txt requirements-dev.txt ./
+RUN pip install -r requirements.txt -r requirements-dev.txt
+
+COPY --chown=app:app . .
+RUN DJANGO_SECRET_KEY=build python manage.py collectstatic --noinput \
+    && mkdir -p media \
+    && chown -R app:app /app
+
+USER app
+EXPOSE 8000
+ENTRYPOINT ["scripts/entrypoint.sh"]
+CMD ["gunicorn", "config.wsgi:application", "-c", "gunicorn.conf.py"]
