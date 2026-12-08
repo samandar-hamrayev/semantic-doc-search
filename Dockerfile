@@ -10,6 +10,17 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 RUN useradd --create-home --uid 1000 app
 WORKDIR /app
 
+# Model weights come first so code and dependency changes never re-download ~2.3 GB.
+ENV MODELS_DIR=/models
+RUN pip install huggingface_hub==2.6.0
+COPY scripts/download_models.py /opt/download_models.py
+ARG EMBEDDING_MODEL=BAAI/bge-m3
+RUN --mount=type=cache,target=/root/.cache/hf \
+    HF_HOME=/root/.cache/hf/home MODELS_STAGING_DIR=/root/.cache/hf/models \
+    python /opt/download_models.py "$EMBEDDING_MODEL"
+ENV HF_HUB_OFFLINE=1 \
+    TRANSFORMERS_OFFLINE=1
+
 # CPU-only wheel: ~200 MB instead of 2+ GB of CUDA libraries.
 RUN pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
 

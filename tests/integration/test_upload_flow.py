@@ -10,7 +10,7 @@ from django.test import Client
 
 from documents.exceptions import UploadError
 from documents.models import Chunk, Document, DocumentStatus
-from documents.services import delete_document, upload_document
+from documents.services import delete_document, reindex_document, upload_document
 from documents.tasks import index_document
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -41,6 +41,8 @@ def test_upload_indexes_document_page_by_page(sample_pdf: Path) -> None:
     chunk = Chunk.objects.get(document=document, page_number=3)
     assert "ta'tili" in chunk.text_normalized
     assert chunk.search_vector is not None
+    assert not Chunk.objects.filter(embedding__isnull=True).exists()
+    assert document.embedding_model == "hash"
 
 
 def test_duplicate_upload_is_rejected(sample_pdf: Path) -> None:
@@ -114,3 +116,15 @@ def test_list_polls_only_while_indexing(client: Client) -> None:
 
     _make_document(DocumentStatus.PROCESSING)
     assert "every 3s" in client.get("/documents/").content.decode()
+
+
+def test_reindex_rebuilds_chunks(sample_pdf: Path) -> None:
+    document = upload_document(_upload(sample_pdf))
+    before = set(Chunk.objects.values_list("pk", flat=True))
+
+    assert reindex_document(document.pk)
+
+    document.refresh_from_db()
+    assert document.status == DocumentStatus.READY
+    assert before.isdisjoint(Chunk.objects.values_list("pk", flat=True))
+    assert not reindex_document(999_999)

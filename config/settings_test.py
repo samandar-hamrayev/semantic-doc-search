@@ -21,3 +21,5 @@ MEDIA_ROOT = Path(tempfile.gettempdir()) / "semsearch-test-media"
 
 CELERY_TASK_ALWAYS_EAGER = True
 CELERY_TASK_EAGER_PROPAGATES = True
+
+EMBEDDER_BACKEND = "fake"

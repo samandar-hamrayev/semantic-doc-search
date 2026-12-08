@@ -4,7 +4,7 @@ COMPOSE := docker compose
 DEV_RUN := $(COMPOSE) run --rm -v "$(CURDIR)":/app
 
 .DEFAULT_GOAL := help
-.PHONY: help up down logs ps build test lint fmt shell clean
+.PHONY: help up down logs ps build test lint fmt reindex shell clean
 
 help: ## Show available targets
 	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-8s %s\n", $$1, $$2}'
@@ -36,6 +36,9 @@ lint: .env ## Check code style with ruff
 
 fmt: .env ## Format code and apply safe ruff fixes
 	$(DEV_RUN) --no-deps web sh -c "ruff format . && ruff check --fix ."
+
+reindex: ## Re-index every document (after a model or chunking change)
+	$(COMPOSE) exec web python manage.py reindex_documents --all
 
 shell: ## Open a Django shell in the running web container
 	$(COMPOSE) exec web python manage.py shell

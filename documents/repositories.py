@@ -16,6 +16,11 @@ def list_documents() -> list[Document]:
     return list(Document.objects.all())
 
 
+def all_document_ids() -> list[int]:
+    """Return the ids of every document."""
+    return list(Document.objects.values_list("pk", flat=True))
+
+
 def get_document(document_id: int) -> Document | None:
     """Return one document or None if it does not exist."""
     return Document.objects.filter(pk=document_id).first()

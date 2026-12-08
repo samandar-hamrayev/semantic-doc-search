@@ -10,7 +10,7 @@ from django.db import IntegrityError, transaction
 
 from documents import repositories
 from documents.exceptions import UploadError
-from documents.models import Document
+from documents.models import Document, DocumentStatus
 from documents.tasks import index_document
 
 logger = logging.getLogger(__name__)
@@ -47,6 +47,16 @@ def delete_document(document_id: int) -> bool:
     transaction.on_commit(lambda: storage.delete(name))
     logger.info("Deleted document %s", document_id)
     return True
+
+
+def reindex_document(document_id: int) -> bool:
+    """Reset a document's progress and queue it for indexing again; False if it does not exist."""
+    reset = repositories.update_document(
+        document_id, status=DocumentStatus.QUEUED, pages_done=0, error_message=""
+    )
+    if reset:
+        transaction.on_commit(lambda: index_document.delay(document_id))
+    return reset
 
 
 def _sha256(upload: UploadedFile) -> str:

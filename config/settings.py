@@ -26,6 +26,12 @@ def env_int(name: str, default: int) -> int:
     return int(os.environ.get(name, default))
 
 
+def env_optional_int(name: str) -> int | None:
+    """Read an integer environment variable that may be unset or empty."""
+    value = os.environ.get(name, "").strip()
+    return int(value) if value else None
+
+
 def env_list(name: str, default: str) -> list[str]:
     """Read a comma-separated environment variable."""
     return [item.strip() for item in env_str(name, default).split(",") if item.strip()]
@@ -107,8 +113,15 @@ STORAGES = {
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
-# Indexing
+# Embeddings
+MODELS_DIR = env_str("MODELS_DIR", "/models")
+EMBEDDER_BACKEND = env_str("EMBEDDER_BACKEND", "sentence_transformers")
+EMBEDDING_MODEL = env_str("EMBEDDING_MODEL", "BAAI/bge-m3")
 EMBEDDING_DIM = env_int("EMBEDDING_DIM", 1024)
+EMBED_BATCH_SIZE = env_int("EMBED_BATCH_SIZE", 16)
+TORCH_NUM_THREADS = env_optional_int("TORCH_NUM_THREADS")
+
+# Indexing
 CHUNK_WORDS = env_int("CHUNK_WORDS", 150)
 CHUNK_OVERLAP_WORDS = env_int("CHUNK_OVERLAP_WORDS", 30)
 MAX_UPLOAD_MB = env_int("MAX_UPLOAD_MB", 50)

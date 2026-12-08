@@ -1,6 +1,9 @@
 # web and worker share one image; only the command differs.
 x-app: &app
-  build: .
+  build:
+    context: .
+    args:
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-BAAI/bge-m3}
   image: semantic-doc-search-app
   env_file: .env
   volumes:
