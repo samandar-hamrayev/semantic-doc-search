@@ -27,6 +27,7 @@ def test_api_returns_ranked_results_with_page_and_percent(client: Client, indexe
     assert first["page"] == 2
     assert first["url"] == f"/documents/{indexed_pdf}/file/#page=2"
     assert first["percent"] == round(first["score"] * 100)
+    assert first["evidence"] and first["evidence"] in first["text"]
     percents = [r["percent"] for r in body["results"]]
     assert percents == sorted(percents, reverse=True)
 

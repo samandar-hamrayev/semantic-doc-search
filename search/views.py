@@ -61,5 +61,6 @@ def _result_json(result: SearchResult) -> dict[str, object]:
         "percent": result.percent,
         "score": round(result.score, 4),
         "text": result.text,
+        "evidence": result.evidence,
         "url": f"{file_url}#page={result.page_number}",
     }

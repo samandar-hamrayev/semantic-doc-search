@@ -10,11 +10,12 @@ from django.utils import timezone
 from core.chunking import split_into_chunks
 from core.embeddings import Embedder
 from core.pdf import count_pages, iter_pages
+from core.sentences import split_sentences
 from core.textnorm import clean, normalize
 from documents import repositories
 from documents.embedder import get_embedder
 from documents.exceptions import DocumentGone
-from documents.models import Chunk, Document, DocumentStatus
+from documents.models import Chunk, Document, DocumentStatus, Sentence
 
 logger = logging.getLogger(__name__)
 
@@ -25,12 +26,20 @@ class IndexingService:
     """Index one document page by page, reporting progress on the document row."""
 
     def __init__(
-        self, embedder: Embedder, chunk_words: int, overlap_words: int, batch_size: int
+        self,
+        embedder: Embedder,
+        chunk_words: int,
+        overlap_words: int,
+        batch_size: int,
+        sentence_min_chars: int,
+        sentence_max_chars: int,
     ) -> None:
         self.embedder = embedder
         self.chunk_words = chunk_words
         self.overlap_words = overlap_words
         self.batch_size = batch_size
+        self.sentence_min_chars = sentence_min_chars
+        self.sentence_max_chars = sentence_max_chars
 
     @classmethod
     def from_settings(cls) -> IndexingService:
@@ -40,6 +49,8 @@ class IndexingService:
             settings.CHUNK_WORDS,
             settings.CHUNK_OVERLAP_WORDS,
             settings.EMBED_BATCH_SIZE,
+            settings.SENTENCE_MIN_CHARS,
+            settings.SENTENCE_MAX_CHARS,
         )
 
     def index(self, document_id: int) -> None:
@@ -111,13 +122,31 @@ class IndexingService:
         ]
 
     def _store(self, chunks: list[Chunk]) -> None:
-        """Embed the normalized text of chunks and insert them."""
+        """Embed the normalized text of chunks and of their sentences, then insert both."""
         if not chunks:
             return
         vectors = self.embedder.embed_passages([chunk.text_normalized for chunk in chunks])
         for chunk, vector in zip(chunks, vectors, strict=True):
             chunk.embedding = vector
+        # bulk_create sets primary keys on PostgreSQL, so sentences can reference the chunks.
         repositories.insert_chunks(chunks)
+        repositories.insert_sentences(self._sentences(chunks))
+
+    def _sentences(self, chunks: list[Chunk]) -> list[Sentence]:
+        """Split every chunk into sentences and embed them all in one batched call."""
+        rows = [
+            (chunk, index, span)
+            for chunk in chunks
+            for index, span in enumerate(
+                split_sentences(chunk.text, self.sentence_min_chars, self.sentence_max_chars)
+            )
+        ]
+        texts = [normalize(chunk.text[span.start : span.end]) for chunk, _, span in rows]
+        vectors = self.embedder.embed_passages(texts) if texts else []
+        return [
+            Sentence(chunk=chunk, index=index, start=span.start, end=span.end, embedding=vector)
+            for (chunk, index, span), vector in zip(rows, vectors, strict=True)
+        ]
 
     @staticmethod
     def _require(document_id: int, **fields: object) -> None:

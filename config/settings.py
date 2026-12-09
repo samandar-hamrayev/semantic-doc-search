@@ -134,6 +134,8 @@ RERANK_CANDIDATES = env_int("RERANK_CANDIDATES", 20)
 CHUNK_WORDS = env_int("CHUNK_WORDS", 150)
 CHUNK_OVERLAP_WORDS = env_int("CHUNK_OVERLAP_WORDS", 30)
 MAX_UPLOAD_MB = env_int("MAX_UPLOAD_MB", 50)
+SENTENCE_MIN_CHARS = env_int("SENTENCE_MIN_CHARS", 25)
+SENTENCE_MAX_CHARS = env_int("SENTENCE_MAX_CHARS", 400)
 
 # Search
 VECTOR_CANDIDATES = env_int("VECTOR_CANDIDATES", 30)
@@ -141,6 +143,11 @@ FTS_CANDIDATES = env_int("FTS_CANDIDATES", 30)
 RESULTS_LIMIT = env_int("RESULTS_LIMIT", 10)
 DEDUPE_BY_PAGE = env_bool("DEDUPE_BY_PAGE", True)
 SNIPPET_CHARS = env_int("SNIPPET_CHARS", 350)
+# Evidence: an adjacent sentence this close to the best one is highlighted with it.
+EVIDENCE_DELTA = float(env_str("EVIDENCE_DELTA", "0.02"))
+# Colour bands of the displayed percentage (relative closeness, not a probability).
+SCORE_HIGH_PERCENT = env_int("SCORE_HIGH_PERCENT", 60)
+SCORE_MID_PERCENT = env_int("SCORE_MID_PERCENT", 45)
 
 # Celery: Redis is only the broker; task state lives in Document.status.
 CELERY_BROKER_URL = env_str("REDIS_URL", "redis://redis:6379/0")

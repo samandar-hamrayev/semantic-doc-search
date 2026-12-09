@@ -5,11 +5,12 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client
 
 from documents.exceptions import UploadError
-from documents.models import Chunk, Document, DocumentStatus
+from documents.models import Chunk, Document, DocumentStatus, Sentence
 from documents.services import delete_document, reindex_document, upload_document
 from documents.tasks import index_document
 
@@ -43,6 +44,9 @@ def test_upload_indexes_document_page_by_page(sample_pdf: Path) -> None:
     assert chunk.search_vector is not None
     assert not Chunk.objects.filter(embedding__isnull=True).exists()
     assert document.embedding_model == "hash"
+    sentences = Sentence.objects.filter(chunk__document=document)
+    assert sentences.count() >= 3
+    assert all(len(s.embedding) == settings.EMBEDDING_DIM for s in sentences)
 
 
 def test_duplicate_upload_is_rejected(sample_pdf: Path) -> None:
@@ -68,6 +72,7 @@ def test_delete_removes_chunks_and_file(sample_pdf: Path) -> None:
     assert delete_document(document.pk)
 
     assert not Chunk.objects.exists()
+    assert not Sentence.objects.exists()
     assert not file_path.exists()
 
 

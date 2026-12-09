@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from collections import defaultdict
+
 from django.contrib.postgres.search import SearchQuery, SearchRank
 from django.db.models import F, QuerySet
 from pgvector.django import CosineDistance
 
-from documents.models import Chunk, DocumentStatus
+from core.evidence import SentenceScore
+from documents.models import Chunk, DocumentStatus, Sentence
 
 
 def _ready_chunks() -> QuerySet[Chunk]:
@@ -41,3 +44,19 @@ def with_cosine(chunk_ids: list[int], query_vector: list[float]) -> list[Chunk]:
         .select_related("document")
         .annotate(distance=CosineDistance("embedding", query_vector))
     )
+
+
+def sentence_scores(
+    chunk_ids: list[int], query_vector: list[float]
+) -> dict[int, list[SentenceScore]]:
+    """Per chunk, its sentences in order with cosine similarity to the query (one query)."""
+    rows = (
+        Sentence.objects.filter(chunk_id__in=chunk_ids)
+        .annotate(distance=CosineDistance("embedding", query_vector))
+        .order_by("chunk_id", "index")
+        .values_list("chunk_id", "start", "end", "distance")
+    )
+    scores: dict[int, list[SentenceScore]] = defaultdict(list)
+    for chunk_id, start, end, distance in rows:
+        scores[chunk_id].append(SentenceScore(start, end, 1.0 - distance))
+    return scores

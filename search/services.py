@@ -6,7 +6,7 @@ from dataclasses import dataclass, replace
 
 from django.conf import settings
 
-from core.highlight import highlight, query_terms, snippet
+from core.evidence import Excerpt, SentenceScore, excerpt, pick_evidence, whole
 from core.scoring import ScoredChunk, merge_candidates, select_results, to_percent
 from core.textnorm import normalize, prefix_tsquery
 from documents.embedder import get_embedder
@@ -26,10 +26,12 @@ class SearchResult:
     document_title: str
     page_number: int
     text: str
-    snippet_html: str
-    full_html: str
+    snippet: Excerpt
+    full: Excerpt
+    evidence: str
     score: float
     percent: int
+    band: str
 
 
 def search(query: str, limit: int | None = None) -> list[SearchResult]:
@@ -47,8 +49,12 @@ def search(query: str, limit: int | None = None) -> list[SearchResult]:
     chunks = {chunk.pk: chunk for chunk in repositories.with_cosine(candidate_ids, query_vector)}
     scored = _final_scores(normalized, chunks)
     selected = select_results(scored, limit or settings.RESULTS_LIMIT, settings.DEDUPE_BY_PAGE)
-    terms = query_terms(query, MIN_PREFIX_TOKEN_LENGTH)
-    return [_to_result(chunks[item.chunk_id], item.score, terms) for item in selected]
+    # Sentence vectors only choose what to highlight; order and percent stay the chunk score.
+    sentences = repositories.sentence_scores([item.chunk_id for item in selected], query_vector)
+    return [
+        _to_result(chunks[item.chunk_id], item.score, sentences.get(item.chunk_id, []))
+        for item in selected
+    ]
 
 
 def _final_scores(normalized_query: str, chunks: dict[int, Chunk]) -> list[ScoredChunk]:
@@ -68,15 +74,28 @@ def _final_scores(normalized_query: str, chunks: dict[int, Chunk]) -> list[Score
     return [replace(item, score=final) for item, final in zip(shortlist, finals, strict=True)]
 
 
-def _to_result(chunk: Chunk, score: float, terms: list[str]) -> SearchResult:
-    """Build the presentation object for one chunk, with highlighted, escaped HTML."""
+def _to_result(chunk: Chunk, score: float, sentences: list[SentenceScore]) -> SearchResult:
+    """Build the presentation object for one chunk around its most relevant sentence."""
+    evidence = pick_evidence(sentences, settings.EVIDENCE_DELTA)
+    percent = to_percent(score)
     return SearchResult(
         document_id=chunk.document_id,
         document_title=chunk.document.title,
         page_number=chunk.page_number,
         text=chunk.text,
-        snippet_html=snippet(chunk.text, terms, settings.SNIPPET_CHARS),
-        full_html=highlight(chunk.text, terms),
+        snippet=excerpt(chunk.text, evidence, settings.SNIPPET_CHARS),
+        full=whole(chunk.text, evidence),
+        evidence=chunk.text[evidence.start : evidence.end] if evidence else "",
         score=score,
-        percent=to_percent(score),
+        percent=percent,
+        band=_band(percent),
     )
+
+
+def _band(percent: int) -> str:
+    """Colour band of a percentage: high, mid or low."""
+    if percent >= settings.SCORE_HIGH_PERCENT:
+        return "high"
+    if percent >= settings.SCORE_MID_PERCENT:
+        return "mid"
+    return "low"

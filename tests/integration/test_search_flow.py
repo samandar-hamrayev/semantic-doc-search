@@ -60,10 +60,11 @@ def test_results_partial_and_full_page(client: Client, indexed_pdf: int) -> None
     assert "2-sahifa" in full and "<html" in full
 
 
-def test_results_highlight_terms_and_link_to_page(client: Client, indexed_pdf: int) -> None:
+def test_results_show_evidence_sentence_and_link_to_page(client: Client, indexed_pdf: int) -> None:
     body = client.get("/search/", {"q": "ish haqi"}, HTTP_HX_REQUEST="true").content.decode()
 
-    assert "<mark>haqi</mark>" in body
+    evidence = body.split("result-card__evidence", 1)[1].split("</p>", 1)[0]
+    assert "Ish haqi xodimning malakasi" in evidence
     assert f"/documents/{indexed_pdf}/file/#page=2" in body
 
 

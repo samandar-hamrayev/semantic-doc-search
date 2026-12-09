@@ -8,7 +8,7 @@ from typing import Any
 from django.contrib.postgres.search import SearchVector
 from django.utils import timezone
 
-from documents.models import Chunk, Document
+from documents.models import Chunk, Document, Sentence
 
 
 def list_documents() -> list[Document]:
@@ -45,6 +45,11 @@ def delete_chunks(document_id: int) -> None:
 def insert_chunks(chunks: Iterable[Chunk]) -> None:
     """Insert chunks in one statement."""
     Chunk.objects.bulk_create(chunks)
+
+
+def insert_sentences(sentences: Iterable[Sentence]) -> None:
+    """Insert sentences in one statement."""
+    Sentence.objects.bulk_create(sentences)
 
 
 def fill_search_vectors(document_id: int) -> None:

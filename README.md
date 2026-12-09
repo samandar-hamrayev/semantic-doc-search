@@ -39,7 +39,9 @@ Tekshirish: `curl http://localhost:8000/health/` → `{"db": "ok", "model_loaded
 
 1. Sahifaning pastki qismidagi «Hujjatlar» bo'limida PDF faylni tanlab, **Yuklash** ni bosing.
 2. Hujjat holati avtomatik yangilanadi: `Navbatda` → `Qayta ishlanmoqda 15/40` → `Tayyor`. Matn qatlami bo'lmagan (skanerlangan) PDF `Matn topilmadi` deb belgilanadi.
-3. Yuqoridagi maydonga savol yozib, **Qidirish** ni bosing. Natija nomini bossangiz, PDF aynan o'sha sahifada ochiladi.
+3. Yuqoridagi maydonga savol yozib, **Qidirish** ni bosing. Har bir natijada so'rovga ma'nosi eng yaqin jumla ajratib ko'rsatiladi; natija nomini bossangiz, PDF aynan o'sha sahifada ochiladi.
+
+Yangilangandan keyin (jumla vektorlari qo'shilgan versiya) mavjud hujjatlar uchun bir marta `make reindex` bajaring.
 
 ![Hujjatlar ro'yxati](docs/screenshots/00-hujjatlar.png)
 
@@ -50,7 +52,7 @@ Tekshirish: `curl http://localhost:8000/health/` → `{"db": "ok", "model_loaded
 | RAM | **8 GB tavsiya etiladi**, kamida 4 GB |
 | Disk | ~4 GB image + PostgreSQL ma'lumotlari |
 | CPU | GPU shart emas; 4+ yadro tavsiya etiladi |
-| Indekslash tezligi | ~2.5 daqiqa / 100 sahifa (6 CPU, zich matn) |
+| Indekslash tezligi | ~4–5 daqiqa / 100 sahifa (6 CPU; parcha + jumla vektorlari) |
 | Qidiruv javobi | 0.2–0.3 soniya |
 
 O'lchangan qiymatlar: 100 sahifali PDF indekslanayotganda va bir vaqtda qidiruv bajarilganda `web` ~0.8 GB, `worker` ~1.0 GB. Model weights (~2.3 GB) diskdan mmap orqali o'qiladi va operatsion tizim page cache'ida turadi, shuning uchun `docker stats` ularni to'liq ko'rsatmaydi — 8 GB tavsiyasi shu sababli ehtiyotkorlik bilan berilgan.
@@ -68,6 +70,7 @@ Barcha o'zgaruvchilar `.env.example` da standart qiymatlari bilan berilgan. Asos
 | `VECTOR_CANDIDATES` / `FTS_CANDIDATES` | `30` / `30` | Har bir qidiruv yo'lidan olinadigan nomzodlar |
 | `RESULTS_LIMIT` | `10` | Natijalar soni |
 | `DEDUPE_BY_PAGE` | `true` | Bitta sahifadan faqat eng yaxshi parcha |
+| `SENTENCE_MAX_CHARS` / `EVIDENCE_DELTA` | `400` / `0.02` | Jumla uzunligi chegarasi; yondosh jumla ham ajratilishi uchun ball farqi |
 | `MAX_UPLOAD_MB` | `50` | Fayl hajmi chegarasi |
 | `TORCH_NUM_THREADS` | bo'sh (barcha yadrolar) | Umumiy serverda CPU ni cheklash |
 | `RERANK_ENABLED` | `false` | Cross-encoder reranker (pastga qarang); o'zgartirgach `make up` |
@@ -97,7 +100,7 @@ Brauzer (HTMX) ──► web: Django + gunicorn ──► PostgreSQL 17 + pgvect
                      │  nomzodlarni olish, saralash          │ chunk + vektor yozish
                      ▼                                       │
                    Redis (faqat broker) ──► worker: Celery ──┘
-                                              PDF → tozalash → bo'laklash → embedding
+                                              PDF → tozalash → bo'laklash → jumlalar → embedding
 ```
 
 - **`web`** — Django, foydalanuvchi interfeysi va qidiruv. gunicorn bitta jarayon × 4 thread: model jarayonga faqat bir marta yuklanadi va ishga tushishda «isitiladi».
@@ -142,6 +145,12 @@ Har bir sahifa ~150 so'zlik parchalarga bo'linadi, qo'shni parchalar 30 so'z bil
 5. Ball bo'yicha saralanadi, bitta sahifadan faqat eng yaxshi parcha qoldiriladi, birinchi 10 tasi ko'rsatiladi.
 
 Nima uchun gibrid: dense vektorlar ma'noni yaxshi tutadi («maosh» ↔ «ish haqi»), lekin aniq tokenlarni (modda raqamlari, kamyob atamalar, qisqartmalar) o'tkazib yuborishi mumkin — full-text ularni nomzodlar ro'yxatiga qo'shadi. Yakuniy tartib esa baribir bitta ball bilan belgilanadi.
+
+### Eng mos jumlani ajratib ko'rsatish
+
+Har bir natijada parchaning so'rovga **ma'no jihatdan** eng yaqin jumlasi ajratib ko'rsatiladi. Indekslashda har bir parcha jumlalarga bo'linadi (nuqta/undov/so'roqdan keyin bosh harf yoki raqam; `2026.07.01`, `631.29`, «A. Navoiy» kabi holatlar bo'linmaydi, 25 belgidan qisqa bo'laklar keyingi jumlaga qo'shiladi, 400 belgidan uzunlari `;` yoki `,` bo'yicha bo'linadi) va har bir jumla ham `bge-m3` bilan alohida vektorga aylantirilib, `documents_sentence` jadvalida saqlanadi. Qidiruvda so'rov vektori bilan faqat ko'rsatilayotgan 10 ta parchaning jumla vektorlari orasida cosine hisoblanadi (bitta SQL so'rov, bir necha millisekund); eng yuqori qiymatli jumla — unga yondosh jumla farqi 0.02 dan kichik bo'lsa, u ham — «eng mos jumla» sifatida belgilanadi va snippet oynasi shu jumla atrofida kesiladi.
+
+So'rov so'zlarini harfma-harf belgilash ataylab olib tashlandi: u so'z mosligini ko'rsatadi, ma'no yaqinligini emas — «maosh» so'rovi «ish haqi» jumlasini topganda bitta so'z ham mos kelmaydi, «yer silkinishi» so'rovida esa «O'rta yer dengizi» belgilanib qolardi. Jumla vektorlari indekslash vaqtida hisoblanadi, shuning uchun qidiruv javobi tezligicha qoladi (har so'rovda ~100 jumlani CPU'da embed qilish 3–6 soniya qo'shardi).
 
 ### Nima uchun HNSW
 
@@ -188,6 +197,8 @@ Foizni qanday tushunish kerak:
 
 Reranker yoqilganda foiz = `round(sigmoid(cross_encoder(q, p)) × 100)` — modelning (so'rov, parcha) juftligi uchun moslik bahosi. U 0–100% bo'ylab keng tarqaladi, lekin u ham kalibrlangan ehtimollik emas. Ikkala rejimda ham saralash va foiz bitta sondan olinadi.
 
+Jumla vektorlari faqat ko'rsatish uchun ishlatiladi: qaysi jumlani ajratishni belgilaydi, lekin natijalar tartibiga va foizga ta'sir qilmaydi. Tartib ham, foiz ham parcha (chunk) vektori bilan so'rov vektori orasidagi bitta cosine qiymatidan olinadi. Interfeysda foiz rangi uchta darajaga bo'lingan (≥60% yashil, 45–59% sariq, <45% kulrang) — bu ham yuqoridagi tor diapazonni o'qishni osonlashtirish uchun, ehtimollik emas.
+
 ---
 
 ## 4. Sinov so'rovlari va natijalar
@@ -204,7 +215,7 @@ PDF'lar manba matnidan yaratilgan (matn qatlami bor), repoga kiritilmagan.
 
 ### Namuna so'rovlar
 
-Har bir natijada: fayl nomi, sahifa raqami, so'rov so'zlari belgilangan parcha va o'xshashlik foizi; natijalar foiz bo'yicha kamayish tartibida.
+Har bir natijada: fayl nomi, sahifa raqami, eng mos jumlasi ajratilgan parcha va o'xshashlik foizi; natijalar foiz bo'yicha kamayish tartibida.
 
 **1. «ish haqi qanday hisoblanadi»** — Mehnat kodeksining «Ish haqining tuzilishi» (44-sahifa, 71%) va «Mehnatga haq toʻlash va ish haqi tushunchalari» (42-sahifa, 70%) moddalari.
 
@@ -264,6 +275,7 @@ Qiyin holatlar:
 | Kirill kitoblardagi ruscha matn ham lotinga o'giriladi | Bitta translit jadvali | Har sahifada tilni aniqlash, ruscha matnni o'girmaslik |
 | Ma'nosiz yoki mavzudan tashqari so'rovga ham 10 ta natija qaytadi (past foiz bilan) | Vektor qidiruv har doim eng yaqinlarini topadi, minimal chegara yo'q | Kalibrlangan minimal foiz chegarasi |
 | Bitta so'zli va og'zaki so'rovlar zaifroq (yuqoriga qarang) | Ochiq modellar o'zbek tilida kam o'qitilgan | O'zbekcha savol–matn juftliklarida fine-tuning; eval to'plami bilan o'lchab borish |
+| Jumlalarga bo'lish oddiy qoidalar bilan | Nuqta + bosh harf; ro'yxatlar va qisqartmalar ba'zan noto'g'ri bo'linadi | Tilga xos sentence tokenizer |
 | Imlo xatolari foizni pasaytiradi («hodim» → 44%, «xodim» → 56%) | Model xato yozilgan so'zni boshqa token sifatida ko'radi | Ko'p uchraydigan xatolar lug'ati yoki fuzzy full-text (`pg_trgm`) |
 | Bitta so'z, raqam yoki sana bo'yicha so'rovlar | Dense vektorlar aniq tokenlarda kuchsiz | Full-text yo'li yordam beradi; aniq moslik uchun bonus qo'shish mumkin |
 | Yaxshi natijalar ham ~60–70% ko'rinadi | `bge-m3` cosine qiymatlari siqilgan | Reranker (lekin CPU'da sekin) yoki belgilangan to'plamda kalibrlash |
@@ -288,7 +300,8 @@ curl "http://localhost:8000/api/search/?q=ish+haqi+qanday+hisoblanadi&limit=5"
   "count": 5,
   "results": [
     {"document_id": 3, "document": "mehnat_kodeksi.pdf", "page": 2, "percent": 69,
-     "score": 0.6912, "text": "Ish haqi xodimning malakasi…", "url": "/documents/3/file/#page=2"}
+     "score": 0.6912, "text": "Ish haqi xodimning malakasi…",
+     "evidence": "Ish haqi xodimning malakasi…", "url": "/documents/3/file/#page=2"}
   ]
 }
 ```

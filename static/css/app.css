@@ -264,10 +264,40 @@ body {
   text-decoration: underline;
 }
 
-.result-card mark {
-  padding: 0 2px;
-  background: #fff3b0;
-  border-radius: 3px;
+.result-card__body > p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.result-card__context {
+  font-size: 0.9rem;
+  color: var(--color-muted);
+}
+
+.result-card__evidence {
+  margin: 6px 0 !important;
+  padding: 8px 12px;
+  background: #eef3ff;
+  border-left: 3px solid var(--color-accent);
+  border-radius: 0 6px 6px 0;
+}
+
+.result-card__evidence-label {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.score--mid {
+  color: #9a6700;
+  background: #fff6d6;
+}
+
+.score--low {
+  color: var(--color-muted);
+  background: #eef0f3;
 }
 
 .result-card__details {

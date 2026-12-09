@@ -16,7 +16,7 @@ class DocumentStatus(models.TextChoices):
     PROCESSING = "processing", "Qayta ishlanmoqda"
     READY = "ready", "Tayyor"
     NO_TEXT = "no_text", "Matn topilmadi"
-    FAILED = "failed", "Xatolik"
+    FAILED = "failed", "Xato"
 
 
 ACTIVE_STATUSES = (DocumentStatus.QUEUED, DocumentStatus.PROCESSING)
@@ -89,3 +89,21 @@ class Chunk(models.Model):
 
     def __str__(self) -> str:
         return f"{self.document_id}:{self.page_number}:{self.chunk_index}"
+
+
+class Sentence(models.Model):
+    """One sentence of a chunk with its own embedding, used to pick the evidence sentence."""
+
+    chunk = models.ForeignKey(Chunk, on_delete=models.CASCADE, related_name="sentences")
+    index = models.PositiveIntegerField()
+    start = models.PositiveIntegerField()
+    end = models.PositiveIntegerField()
+    embedding = VectorField(dimensions=settings.EMBEDDING_DIM)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["chunk", "index"], name="sentence_position_unique")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.chunk_id}:{self.index}"
