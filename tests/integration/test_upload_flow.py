@@ -135,3 +135,30 @@ def test_reindex_rebuilds_chunks(sample_pdf: Path) -> None:
     assert document.status == DocumentStatus.READY
     assert before.isdisjoint(Chunk.objects.values_list("pk", flat=True))
     assert not reindex_document(999_999)
+
+
+def test_upload_view_accepts_several_files(
+    client: Client, sample_pdf: Path, tmp_path: Path
+) -> None:
+    files = [_upload(sample_pdf, "a.pdf"), _upload(_blank_pdf(tmp_path), "b.pdf")]
+
+    response = client.post("/documents/upload/", {"file": files})
+
+    assert "2 ta fayl yuklandi" in response.content.decode()
+    assert Document.objects.count() == 2
+
+
+def test_upload_view_reports_bad_file_and_keeps_good_one(client: Client, sample_pdf: Path) -> None:
+    files = [_upload(sample_pdf, "yaxshi.pdf"), SimpleUploadedFile("yomon.txt", b"%PDF-1.7")]
+
+    body = client.post("/documents/upload/", {"file": files}).content.decode()
+
+    assert "«yomon.txt»: Faqat PDF" in body
+    assert "«yaxshi.pdf» yuklandi" in body
+    assert Document.objects.count() == 1
+
+
+def test_upload_view_without_files_asks_for_one(client: Client) -> None:
+    body = client.post("/documents/upload/", {}).content.decode()
+
+    assert "Fayl tanlanmagan." in body

@@ -37,7 +37,7 @@ Tekshirish: `curl http://localhost:8000/health/` → `{"db": "ok", "model_loaded
 
 ### Foydalanish
 
-1. Sahifaning pastki qismidagi «Hujjatlar» bo'limida PDF faylni belgilangan maydonga tashlang yoki tanlang — yuklash darhol boshlanadi.
+1. Sahifaning pastki qismidagi «Hujjatlar» bo'limida bir yoki bir nechta PDF faylni belgilangan maydonga tashlang yoki tanlang — yuklash darhol boshlanadi.
 2. Hujjat holati avtomatik yangilanadi: `Navbatda` → `Qayta ishlanmoqda 15/40` (progress chizig'i bilan) → `Tayyor`. Matn qatlami bo'lmagan (skanerlangan) PDF `Matn topilmadi` deb belgilanadi.
 3. Yuqoridagi maydonga savol yozib, **Qidirish** ni bosing yoki misol so'rovlardan birini tanlang. Har bir natijada so'rovga ma'nosi eng yaqin jumla «Eng mos jumla» bloki sifatida ajratib ko'rsatiladi; foiz rangi yaqinlik darajasini bildiradi; «PDF'da ochish» tugmasi faylni aynan shu sahifada ochadi.
 
