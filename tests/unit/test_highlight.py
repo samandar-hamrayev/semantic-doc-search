@@ -37,3 +37,7 @@ def test_snippet_centres_on_first_match_with_ellipses() -> None:
 
 def test_short_text_is_returned_whole() -> None:
     assert snippet("Qisqa matn", ["matn"], window=350) == "Qisqa <mark>matn</mark>"
+
+
+def test_short_terms_only_match_whole_words() -> None:
+    assert highlight("Ish ishlab ishbay", ["ish"]) == "<mark>Ish</mark> ishlab ishbay"

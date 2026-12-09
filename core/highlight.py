@@ -9,6 +9,8 @@ from core.textnorm import unify_apostrophes
 from core.translit import to_latin
 
 ELLIPSIS = "…"
+# Shorter terms must match a whole word: "ish" should not light up "ishlab" or "ishbay".
+MIN_PREFIX_MATCH_LENGTH = 4
 _WORD = re.compile(r"[\w']+")
 
 
@@ -24,13 +26,18 @@ def query_terms(query: str, min_length: int) -> list[str]:
 
 
 def _matches(text: str, terms: list[str]) -> list[tuple[int, int]]:
-    """Return (start, end) spans of words whose key starts with any term (suffix-tolerant)."""
+    """Return (start, end) spans of words matching a term exactly or, if long enough, by prefix."""
     spans = []
     for match in _WORD.finditer(text):
         key = _term_key(match.group())
-        if any(key.startswith(term) for term in terms):
+        if any(_is_match(key, term) for term in terms):
             spans.append(match.span())
     return spans
+
+
+def _is_match(key: str, term: str) -> bool:
+    """Exact match, or a suffixed form of a term long enough to be a meaningful stem."""
+    return key == term or (len(term) >= MIN_PREFIX_MATCH_LENGTH and key.startswith(term))
 
 
 def highlight(text: str, terms: list[str]) -> str:
