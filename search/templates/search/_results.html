@@ -1,17 +1,23 @@
-{% if is_htmx %}{% include "search/_query_input.html" with oob=True %}{% endif %}
+{% if is_htmx %}<title>{% if query %}{{ query }} — {% endif %}Semantik qidiruv</title>{% include "search/_query_input.html" with oob=True %}{% endif %}
 <section class="results">
   {% if results %}
     <div class="results__head">
-      <p class="results__summary">«{{ query }}» bo'yicha <strong>{{ results|length }} ta</strong> natija{% if elapsed_ms %} · {{ elapsed_ms }} ms{% endif %}</p>
-      <p class="results__legend">Foiz — so'rov bilan parcha ma'nosining nisbiy yaqinligi (cosine), ehtimollik emas. Ajratilgan jumla — parchada so'rovga ma'nosi eng yaqin jumla.</p>
+      <h2 class="results__summary">«{{ query }}» bo'yicha eng yaqin <strong>{{ results|length }} ta</strong> parcha{% if document_count %} · {{ document_count }} ta hujjatdan{% endif %}{% if elapsed_ms %} · {{ elapsed_ms }} ms{% endif %}</h2>
+      <p class="results__legend">Foiz — so'rov bilan parcha ma'nosining nisbiy yaqinligi (cosine), ehtimollik emas: Juda mos ≥ {{ score_high }}%, Mos {{ score_mid }}–{{ score_high|add:"-1" }}%, Qisman mos &lt; {{ score_mid }}%. Ajratilgan jumla — parchada so'rovga ma'nosi eng yaqin jumla.</p>
     </div>
+    {% if indexing_count %}
+    <p class="notice notice--info" role="status">{{ indexing_count }} ta hujjat hali indekslanmoqda — u natijalarga hozircha kirmaydi. Holatni pastdagi «Hujjatlar» bo'limida kuzating.</p>
+    {% endif %}
+    {% if results.0.band == "low" %}
+    <p class="notice notice--warn" role="status">Aniq mos parcha topilmadi — eng yaqin {{ results|length }} ta parcha ko'rsatilmoqda. So'rovni to'liq savol shaklida yoki boshqa so'zlar bilan yozib ko'ring.</p>
+    {% endif %}
     <ol class="results__list">
       {% for result in results %}<li>{% include "search/_result_item.html" %}</li>{% endfor %}
     </ol>
   {% else %}
     <div class="empty">
       <p class="empty__title">Hech narsa topilmadi</p>
-      <p class="empty__text">{% if has_ready_documents %}So'rovni boshqacha ifodalab ko'ring — masalan, to'liq savol shaklida.{% else %}Hozircha indekslangan hujjat yo'q. Avval pastdagi bo'limdan PDF yuklang.{% endif %}</p>
+      <p class="empty__text">{% if has_ready_documents %}So'rovni boshqacha ifodalab ko'ring — masalan, to'liq savol shaklida.{% elif indexing_count %}Hujjat indekslanmoqda — bir-ikki daqiqadan so'ng qayta urinib ko'ring.{% else %}Hozircha indekslangan hujjat yo'q. Avval pastdagi bo'limdan PDF yuklang.{% endif %}</p>
     </div>
   {% endif %}
 </section>

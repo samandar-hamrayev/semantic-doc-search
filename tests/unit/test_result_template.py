@@ -18,6 +18,7 @@ def test_result_card_escapes_passage_text() -> None:
     assert "&lt;script&gt;" in html
     assert "<script>" not in html
     assert "result-card__evidence" in html
+    assert "Juda mos" in html
 
 
 def test_htmx_results_swap_the_query_input_out_of_band() -> None:

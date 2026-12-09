@@ -9,7 +9,7 @@ import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client
 
-from documents.models import DocumentStatus
+from documents.models import Document, DocumentStatus
 from documents.repositories import update_document
 from documents.services import upload_document
 from search.services import search
@@ -123,3 +123,30 @@ def test_no_results_message(client: Client) -> None:
     response = client.get("/search/", {"q": "ish haqi"}, HTTP_HX_REQUEST="true")
 
     assert "Hech narsa topilmadi" in response.content.decode()
+
+
+def test_results_warn_about_documents_still_indexing(client: Client, indexed_pdf: int) -> None:
+    Document.objects.create(
+        title="yangi.pdf",
+        file="documents/yangi.pdf",
+        sha256="x",
+        size_bytes=1,
+        status=DocumentStatus.PROCESSING,
+    )
+
+    body = client.get("/search/", {"q": "ish haqi"}, HTTP_HX_REQUEST="true").content.decode()
+
+    assert "1 ta hujjat hali indekslanmoqda" in body
+    assert "<title>ish haqi — Semantik qidiruv</title>" in body
+
+
+def test_weak_best_result_shows_low_confidence_notice(
+    client: Client, settings: Any, indexed_pdf: int
+) -> None:
+    settings.SCORE_MID_PERCENT = 101
+    settings.SCORE_HIGH_PERCENT = 102
+
+    body = client.get("/search/", {"q": "ish haqi"}, HTTP_HX_REQUEST="true").content.decode()
+
+    assert "Aniq mos parcha topilmadi" in body
+    assert "Qisman mos" in body

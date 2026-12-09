@@ -10,7 +10,7 @@
           title="O'xshashlik {{ result.percent }}%: so'rov va parcha vektorlari orasidagi cosine yaqinlik. Bu ehtimollik emas — natijalarni o'zaro solishtirish uchun.">
       <span class="score__bar" aria-hidden="true"></span>
       <span class="score__value">{{ result.percent }}%</span>
-      <span class="visually-hidden">o'xshashlik (nisbiy yaqinlik, ehtimollik emas)</span>
+      <span class="score__label">{% if result.band == "high" %}Juda mos{% elif result.band == "mid" %}Mos{% else %}Qisman mos{% endif %}</span>
     </span>
   </header>
 

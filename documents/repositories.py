@@ -8,7 +8,7 @@ from typing import Any
 from django.contrib.postgres.search import SearchVector
 from django.utils import timezone
 
-from documents.models import Chunk, Document, DocumentStatus, Sentence
+from documents.models import ACTIVE_STATUSES, Chunk, Document, DocumentStatus, Sentence
 
 
 def list_documents() -> list[Document]:
@@ -24,6 +24,11 @@ def all_document_ids() -> list[int]:
 def ready_exists() -> bool:
     """Whether at least one document is fully indexed."""
     return Document.objects.filter(status=DocumentStatus.READY).exists()
+
+
+def active_count() -> int:
+    """Number of documents still queued or being indexed."""
+    return Document.objects.filter(status__in=ACTIVE_STATUSES).count()
 
 
 def get_document(document_id: int) -> Document | None:

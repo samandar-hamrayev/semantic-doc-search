@@ -11,7 +11,7 @@ from django.shortcuts import render
 from django.urls import reverse
 from django.views.decorators.http import require_GET
 
-from documents.repositories import ready_exists
+from documents.repositories import active_count, ready_exists
 from search.services import SearchResult, search
 
 QUERY_MAX_LENGTH = 500
@@ -34,6 +34,8 @@ def results(request: HttpRequest) -> HttpResponse:
         "results": found,
         "elapsed_ms": round((time.perf_counter() - started) * 1000) if found else None,
         "has_ready_documents": bool(found) or ready_exists(),
+        "indexing_count": active_count(),
+        "document_count": len({result.document_id for result in found}),
         "is_htmx": is_htmx,
     }
     template = "search/_results.html" if is_htmx else "search/index.html"
@@ -46,6 +48,8 @@ def _page_context(query: str) -> dict[str, Any]:
         "query": query,
         "examples": settings.SEARCH_EXAMPLES,
         "max_upload_mb": settings.MAX_UPLOAD_MB,
+        "score_high": settings.SCORE_HIGH_PERCENT,
+        "score_mid": settings.SCORE_MID_PERCENT,
     }
 
 
