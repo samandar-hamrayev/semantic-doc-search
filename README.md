@@ -1,6 +1,7 @@
 # Semantic Doc Search
 
 [![CI](https://github.com/samandar-hamrayev/semantic-doc-search/actions/workflows/ci.yml/badge.svg)](https://github.com/samandar-hamrayev/semantic-doc-search/actions/workflows/ci.yml)
+[![Smoke (amd64)](https://github.com/samandar-hamrayev/semantic-doc-search/actions/workflows/smoke.yml/badge.svg)](https://github.com/samandar-hamrayev/semantic-doc-search/actions/workflows/smoke.yml)
 
 O'zbek tilidagi (lotin va kirill) PDF hujjatlar bo'yicha **ma'no bo'yicha qidiruv** tizimi. Foydalanuvchi savol yozadi (masalan, «ish haqi qanday hisoblanadi»), tizim esa barcha yuklangan hujjatlardan ma'nosi eng yaqin 10 ta parchani topib, **fayl nomi, sahifa raqami, matn parchasi va o'xshashlik foizi** bilan, foiz bo'yicha kamayish tartibida ko'rsatadi.
 
@@ -32,6 +33,8 @@ docker compose up --build -d
 So'ng brauzerda oching: **http://localhost:8000/**
 
 Birinchi build internet tezligiga qarab 10–40 daqiqa oladi (model weights yuklanadi). Keyingi build'lar kod o'zgarganda bir necha soniyada tugaydi — model qatlami cache'da qoladi. Agar build model yuklanayotganda uzilib qolsa, `make up` ni qayta ishga tushiring: yuklash to'xtagan joyidan davom etadi.
+
+Linux (x86_64) serverda ishlashi CI'da tekshiriladi: har push'da GitHub Actions to'liq image'ni (model bilan) build qiladi, `make up` bilan ishga tushiradi, PDF yuklab, indekslanishini kutadi va JSON API orqali qidiradi ([Smoke (amd64)](.github/workflows/smoke.yml)).
 
 Tekshirish: `curl http://localhost:8000/health/` → `{"db": "ok", "model_loaded": true}`
 

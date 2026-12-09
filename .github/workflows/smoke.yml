@@ -1,0 +1,90 @@
+name: Smoke (amd64)
+
+# Builds the real image (CPU torch + baked bge-m3) and runs the stack exactly as `make up` does,
+# on an x86_64 Linux runner like the target server, then checks upload → index → search.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  full-stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Free disk space (image is ~4 GB with model weights)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          docker system prune -af
+          df -h /
+
+      - uses: actions/checkout@v4
+
+      - name: Build and start the stack (make up)
+        run: make up
+
+      - name: Wait until the web container has loaded the model
+        run: |
+          for i in $(seq 1 120); do
+            if curl -fs http://localhost:8000/health/ | grep -q '"model_loaded": true'; then
+              curl -s http://localhost:8000/health/; exit 0
+            fi
+            sleep 5
+          done
+          echo "web did not become healthy"; exit 1
+
+      - name: Create a small Uzbek fixture PDF inside the image
+        run: |
+          docker compose exec -T web python -c "
+          import pymupdf
+          pages = [
+              'Mehnat kodeksi. Ushbu kodeks xodim va ish beruvchi o\'rtasidagi munosabatlarni tartibga soladi.',
+              'Ish haqi xodimning malakasi va bajarilgan ish hajmiga qarab hisoblanadi. Ish haqi oyiga kamida ikki marta to\'lanadi.',
+              'Yillik mehnat ta\'tili kamida o\'n besh ish kunidan iborat bo\'ladi.',
+          ]
+          with pymupdf.open() as doc:
+              for text in pages:
+                  doc.new_page().insert_textbox(pymupdf.Rect(72, 72, 520, 760), text, fontsize=12)
+              doc.save('/tmp/smoke.pdf')
+          "
+          docker compose cp web:/tmp/smoke.pdf smoke.pdf
+
+      - name: Upload through the real upload endpoint
+        run: |
+          curl -fs -c cookies.txt http://localhost:8000/ > /dev/null
+          token=$(awk '/csrftoken/ {print $7}' cookies.txt)
+          curl -fs -b cookies.txt -H "X-CSRFToken: $token" -F "file=@smoke.pdf" \
+            http://localhost:8000/documents/upload/ | tee upload.html | grep -q "yuklandi"
+
+      - name: Wait until the document is indexed
+        run: |
+          for i in $(seq 1 120); do
+            list=$(curl -fs http://localhost:8000/documents/)
+            if echo "$list" | grep -q "status--ready"; then echo "ready"; exit 0; fi
+            if echo "$list" | grep -qE "status--(failed|no_text)"; then echo "$list"; exit 1; fi
+            sleep 5
+          done
+          echo "document was not indexed in time"; exit 1
+
+      - name: Search through the JSON API and check the result shape
+        run: |
+          curl -fs "http://localhost:8000/api/search/?q=ish+haqi+qachon+to%27lanadi" > search.json
+          python3 - <<'EOF'
+          import json
+          body = json.load(open("search.json"))
+          results = body["results"]
+          assert body["count"] >= 1, body
+          percents = [r["percent"] for r in results]
+          assert percents == sorted(percents, reverse=True), percents
+          assert all(r["evidence"] and r["evidence"] in r["text"] for r in results), results
+          assert results[0]["page"] == 2, results[0]
+          print("top result:", results[0]["page"], results[0]["percent"], "|", results[0]["evidence"])
+          EOF
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs --tail=200
+
+      - name: Tear down
+        if: always()
+        run: docker compose down -v --remove-orphans
