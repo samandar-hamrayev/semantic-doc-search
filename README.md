@@ -189,7 +189,38 @@ Reranker yoqilganda foiz = `round(sigmoid(cross_encoder(q, p)) × 100)` — mode
 
 ## 4. Sinov so'rovlari va natijalar
 
-Haqiqiy o'zbekcha hujjatlar (lex.uz) bo'yicha 5+ so'rov, skrinshotlar va baholash (recall@10, MRR) natijalari shu yerda bo'ladi.
+### Sinov korpusi
+
+| Hujjat | Yozuv | Sahifa | Manba |
+|---|---|---|---|
+| Oʻzbekiston Respublikasining Mehnat kodeksi, 12–18-boblar | lotin | 63 | lex.uz |
+| Fuqarolarning davlat pensiya taʼminoti toʻgʻrisidagi qonun | **kirill** | 15 | lex.uz |
+| «Toshkent» maqolasi (huquqiy bo'lmagan matn) | lotin | 16 | uz.wikipedia.org |
+
+PDF'lar manba matnidan yaratilgan (matn qatlami bor), repoga kiritilmagan.
+
+### Baholash (`make eval`)
+
+`eval/queries.yaml` — 33 ta so'rov, har biri uchun to'g'ri javob turgan hujjat va sahifa qo'lda belgilangan. So'rovlar ataylab qiyin: sinonimlar (maosh / oylik / ish haqi), imlo xatosi («hodim»), bitta so'z, og'zaki ifoda, lotin so'rov → kirill hujjat va aksincha, huquqiy bo'lmagan matn.
+
+- **hit@1** — to'g'ri sahifa birinchi o'rinda bo'lgan so'rovlar ulushi;
+- **recall@10** — to'g'ri sahifa birinchi 10 ta natija ichida bo'lgan so'rovlar ulushi;
+- **MRR@10** — birinchi to'g'ri natija o'rnining teskari qiymati o'rtachasi (1-o'rin = 1, 2-o'rin = 0.5, …).
+
+| Model | hit@1 | recall@10 | MRR@10 | Javob (mediana), s |
+|---|---|---|---|---|
+| **BAAI/bge-m3** (standart) | **0.667** | **0.970** | **0.813** | 0.30 |
+| Snowflake/snowflake-arctic-embed-l-v2.0 | 0.606 | **0.970** | 0.766 | **0.21** |
+| intfloat/multilingual-e5-large-instruct | 0.606 | **0.970** | 0.761 | 0.22 |
+
+`bge-m3` bilan 33 ta so'rovdan 32 tasida to'g'ri sahifa birinchi 10 ta ichida, 22 tasida birinchi o'rinda. Uchala model farqi 1–2 so'rov; eng yuqori hit@1 va MRR `bge-m3` da, shuning uchun u standart bo'lib qoldi (boshqa model qo'shimcha yuklab olishni talab qiladi, sezilarli foyda bermaydi). Har bir so'rov bo'yicha natijalar va boshqa modelni sinash buyruqlari: [`eval/BAKEOFF.md`](eval/BAKEOFF.md). Model `.env` dagi `EMBEDDING_MODEL` orqali almashtiriladi.
+
+Diagnostika: HNSW indeksi aniq (to'liq) qidiruvga nisbatan birorta nomzodni yo'qotmadi (990 tadan 0), ya'ni xatolar qidiruv mexanizmida emas, modelning o'zbek tilini tushunishida.
+
+Qiyin holatlar:
+
+- **bitta so'z «maosh»** — huquqiy matnda deyarli «ish haqi» ishlatiladi; `bge-m3` uni birinchi 10 ta ichida topa olmadi, Snowflake 10-, e5 4-o'rinda topdi. Bitta so'z kam kontekst beradi — «maosh qanday hisoblanadi» kabi to'liq savol to'g'ri sahifani topadi;
+- **og'zaki ifoda «o'z xohishim bilan ishdan ketmoqchiman»** — qonunda «xodimning tashabbusiga ko'ra mehnat shartnomasini bekor qilish» deyilgan; `bge-m3` buni 1-o'rinda topdi, qolgan ikki model topa olmadi.
 
 ---
 
@@ -201,6 +232,7 @@ Haqiqiy o'zbekcha hujjatlar (lex.uz) bo'yicha 5+ so'rov, skrinshotlar va baholas
 | Jadvallar, ko'p ustunli sahifalar, kolontitullar parchalarni ifloslantiradi | Oddiy matn chiqarish tartibi | Layout'ni hisobga oluvchi ekstraksiya, takrorlanuvchi header/footer filtri |
 | Kirill kitoblardagi ruscha matn ham lotinga o'giriladi | Bitta translit jadvali | Har sahifada tilni aniqlash, ruscha matnni o'girmaslik |
 | Ma'nosiz yoki mavzudan tashqari so'rovga ham 10 ta natija qaytadi (past foiz bilan) | Vektor qidiruv har doim eng yaqinlarini topadi, minimal chegara yo'q | Kalibrlangan minimal foiz chegarasi |
+| Bitta so'zli va og'zaki so'rovlar zaifroq (yuqoriga qarang) | Ochiq modellar o'zbek tilida kam o'qitilgan | O'zbekcha savol–matn juftliklarida fine-tuning; eval to'plami bilan o'lchab borish |
 | Imlo xatolari foizni pasaytiradi («hodim» → 44%, «xodim» → 56%) | Model xato yozilgan so'zni boshqa token sifatida ko'radi | Ko'p uchraydigan xatolar lug'ati yoki fuzzy full-text (`pg_trgm`) |
 | Bitta so'z, raqam yoki sana bo'yicha so'rovlar | Dense vektorlar aniq tokenlarda kuchsiz | Full-text yo'li yordam beradi; aniq moslik uchun bonus qo'shish mumkin |
 | Yaxshi natijalar ham ~60–70% ko'rinadi | `bge-m3` cosine qiymatlari siqilgan | Reranker (lekin CPU'da sekin) yoki belgilangan to'plamda kalibrlash |

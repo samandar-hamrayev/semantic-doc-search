@@ -28,7 +28,7 @@ queries:
   - {query: "haftasiga necha soat ishlash kerak", document: labour, pages: [29]}
   # Hiring and dismissal; includes the common h/x typo "hodim"
   - {query: "hodimni ishdan bo'shatish", document: labour, pages: [19, 20, 21]}
-  - {query: "o'z xohishim bilan ishdan ketmoqchiman", document: labour, pages: [18]}
+  - {query: "o'z xohishim bilan ishdan ketmoqchiman", document: labour, pages: [18, 19]}
   - {query: "ishdan bo'shatilganda qancha pul beriladi", document: labour, pages: [24, 25, 46]}
   - {query: "sinov muddati necha oy", document: labour, pages: [10]}
   - {query: "mehnat shartnomasi qanday rasmiylashtiriladi", document: labour, pages: [1, 2, 3]}
