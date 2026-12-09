@@ -68,3 +68,12 @@ def test_spans_cover_text_in_order(text: str) -> None:
 
 def test_blank_text_has_no_sentences() -> None:
     assert split_sentences("   ", 25, 400) == []
+
+
+def test_short_tail_of_a_split_long_sentence_joins_previous_piece() -> None:
+    text = "so'z " * 75 + "oxiri, o'sha xodim ishdan"
+
+    pieces = _texts(text.strip(), min_chars=25, max_chars=380)
+
+    assert pieces[-1].endswith("oxiri, o'sha xodim ishdan")
+    assert all(len(piece) >= 25 for piece in pieces)

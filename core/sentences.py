@@ -41,7 +41,8 @@ def split_sentences(text: str, min_chars: int, max_chars: int) -> list[Span]:
             start = match.end(2)
     spans.append(Span(start, finish))
     merged = _merge_short(spans, min_chars)
-    return [piece for span in merged for piece in _split_long(text, span, max_chars)]
+    pieces = [piece for span in merged for piece in _split_long(text, span, max_chars)]
+    return _merge_short(pieces, min_chars)
 
 
 def _is_abbreviation(text: str, punctuation_at: int) -> bool:
@@ -54,7 +55,7 @@ def _is_abbreviation(text: str, punctuation_at: int) -> bool:
 
 
 def _merge_short(spans: list[Span], min_chars: int) -> list[Span]:
-    """Join spans shorter than min_chars to the following span; the last one may stay short."""
+    """Join spans shorter than min_chars to the next span; a short last span joins the previous."""
     merged: list[Span] = []
     pending: int | None = None
     for index, span in enumerate(spans):
@@ -64,6 +65,10 @@ def _merge_short(spans: list[Span], min_chars: int) -> list[Span]:
             continue
         merged.append(Span(start, span.end))
         pending = None
+    # A chunk often ends mid-sentence; a lone tail fragment would make a meaningless evidence.
+    if len(merged) > 1 and merged[-1].end - merged[-1].start < min_chars:
+        tail = merged.pop()
+        merged[-1] = Span(merged[-1].start, tail.end)
     return merged
 
 
