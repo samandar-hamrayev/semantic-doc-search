@@ -33,3 +33,12 @@ def test_full_page_results_do_not_duplicate_the_query_input() -> None:
     html = render_to_string("search/_results.html", {"query": "ish haqi", "results": []})
 
     assert 'id="q"' not in html
+
+
+def test_no_lone_ellipsis_when_context_is_empty() -> None:
+    part = Excerpt("", "Uzun eng mos jumla.", "", True, True)
+    result = SearchResult(1, "a.pdf", 2, "matn", part, part, "x", 0.7, 70, "high")
+
+    html = render_to_string("search/_result_item.html", {"result": result})
+
+    assert html.count("result-card__context") == 0

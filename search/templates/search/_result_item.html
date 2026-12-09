@@ -16,9 +16,9 @@
 
   <div class="result-card__body">
     {% if result.snippet.evidence %}
-      {% if result.snippet.before or result.snippet.cut_start %}<p class="result-card__context">{% if result.snippet.cut_start %}…{% endif %}{{ result.snippet.before }}</p>{% endif %}
+      {% if result.snippet.before.strip %}<p class="result-card__context">{% if result.snippet.cut_start %}…{% endif %}{{ result.snippet.before }}</p>{% endif %}
       <p class="result-card__evidence"><span class="result-card__evidence-label">Eng mos jumla</span>{{ result.snippet.evidence }}</p>
-      {% if result.snippet.after or result.snippet.cut_end %}<p class="result-card__context">{{ result.snippet.after }}{% if result.snippet.cut_end %}…{% endif %}</p>{% endif %}
+      {% if result.snippet.after.strip %}<p class="result-card__context">{{ result.snippet.after }}{% if result.snippet.cut_end %}…{% endif %}</p>{% endif %}
     {% else %}
       <p class="result-card__context">{{ result.snippet.before }}{% if result.snippet.cut_end %}…{% endif %}</p>
     {% endif %}
