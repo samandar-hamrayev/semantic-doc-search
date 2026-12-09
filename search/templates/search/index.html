@@ -28,7 +28,7 @@
     <li class="examples__label">Misollar:</li>
     {% for example in examples %}
     <li><a class="chip chip--link" href="{% url 'search:results' %}?q={{ example|urlencode }}"
-           hx-get="{% url 'search:results' %}?q={{ example|urlencode }}" hx-target="#results" hx-push-url="true">{{ example }}</a></li>
+           hx-get="{% url 'search:results' %}?q={{ example|urlencode }}" hx-target="#results" hx-push-url="true" hx-indicator=".search">{{ example }}</a></li>
     {% endfor %}
   </ul>
   {% endif %}

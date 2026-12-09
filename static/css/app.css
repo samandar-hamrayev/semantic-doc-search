@@ -6,7 +6,7 @@
   --surface-2: #f0f2f5;
   --text: #17202a;
   --text-2: #5b6472;
-  --text-3: #8a93a0;
+  --text-3: #66707d;
   --border: #e3e6ea;
   --border-strong: #cfd4da;
 
@@ -17,9 +17,9 @@
   --evidence-bg: #eef3ff;
   --evidence-bar: #2457d6;
 
-  --ok: #1a7f37;
+  --ok: #16712f;
   --ok-bg: #e6f7eb;
-  --warn: #9a6700;
+  --warn: #8a5c00;
   --warn-bg: #fff6d6;
   --err: #b42318;
   --err-bg: #fde8e6;
@@ -176,6 +176,19 @@ a {
   color: var(--text-2);
 }
 
+/* Once results are on the page the onboarding text is no longer needed */
+.hero:has(~ #results .results) {
+  padding: var(--sp-4) 0 var(--sp-2);
+}
+
+.hero:has(~ #results .results) .hero__title {
+  font-size: var(--fs-xl);
+}
+
+.hero:has(~ #results .results) .hero__text {
+  display: none;
+}
+
 .search {
   margin: var(--sp-4) 0 var(--sp-5);
 }
@@ -209,6 +222,10 @@ a {
   font-size: var(--fs-l);
   background: transparent;
   border: 0;
+}
+
+.search__input::placeholder {
+  color: var(--text-3);
 }
 
 .search__input:focus {
@@ -327,6 +344,7 @@ a {
 }
 
 .chip--link {
+  padding: 6px 12px;
   color: var(--text-2);
   text-decoration: none;
   background: var(--surface);
@@ -488,6 +506,11 @@ a {
   background: var(--neutral-bg);
 }
 
+.result-card__body,
+.result-card__full {
+  max-width: 80ch;
+}
+
 .result-card__body > p,
 .result-card__full > p {
   margin: 0;
@@ -584,6 +607,7 @@ a {
 /* Documents panel */
 
 .panel {
+  scroll-margin-top: 64px;
   margin-top: var(--sp-6);
   padding: var(--sp-4);
   background: var(--surface);
@@ -609,8 +633,8 @@ a {
 
 .upload {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
+  flex-direction: column;
+  align-items: stretch;
   gap: var(--sp-3);
   margin-bottom: var(--sp-4);
 }
@@ -618,11 +642,10 @@ a {
 .upload__zone {
   position: relative;
   display: flex;
-  flex: 1 1 320px;
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  padding: var(--sp-4);
+  padding: var(--sp-5) var(--sp-4);
   text-align: center;
   color: var(--text-2);
   background: var(--bg);
@@ -648,6 +671,10 @@ a {
   height: 100%;
   opacity: 0;
   cursor: pointer;
+}
+
+.upload__button {
+  align-self: flex-end;
 }
 
 .upload__icon {
@@ -840,7 +867,7 @@ a {
 
 .icon-btn {
   display: inline-flex;
-  padding: 7px;
+  padding: 10px;
   color: var(--text-3);
   background: transparent;
   border: 1px solid transparent;
@@ -868,17 +895,38 @@ a {
 
   .search__box {
     flex-wrap: wrap;
-    padding: 6px;
+    padding: 6px 6px 6px 12px;
   }
 
   .search__input {
-    flex-basis: 100%;
-    padding: 8px;
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 8px 0;
   }
 
   .search__button {
-    flex: 1;
+    flex: 1 1 100%;
     justify-content: center;
+  }
+
+  .icon-btn {
+    padding: 14px;
+  }
+
+  .btn--s {
+    padding: 9px 12px;
+  }
+
+  .chip--link {
+    padding: 9px 14px;
+  }
+
+  .result-card__foot {
+    gap: var(--sp-3);
+  }
+
+  .score__label::before {
+    content: "· ";
   }
 
   .result-card {

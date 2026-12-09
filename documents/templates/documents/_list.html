@@ -1,6 +1,6 @@
 <ul class="doc-list" {% if has_active %}hx-get="{% url 'documents:list' %}" hx-trigger="every 3s" hx-target="#doc-list"{% endif %}>
   {% for doc in documents %}
-  <li class="doc-row doc-row--{{ doc.status }}">
+  <li class="doc-row doc-row--{{ doc.status }}" id="doc-{{ doc.pk }}">
     <div class="doc-row__main">
       <a class="doc-row__title" href="{% url 'documents:file' doc.pk %}" target="_blank" rel="noopener">{{ doc.title }}</a>
       <span class="doc-row__meta">{% if doc.page_count %}{{ doc.page_count }} sahifa · {% endif %}{{ doc.size_bytes|filesizeformat }} · {{ doc.created_at|date:"j M, H:i" }}</span>
@@ -17,7 +17,7 @@
       <span class="status__dot" aria-hidden="true"></span>
       {{ doc.get_status_display }}{% if doc.status == "processing" and doc.page_count %} {{ doc.pages_done }}/{{ doc.page_count }}{% endif %}
     </span>
-    <button class="icon-btn" type="button" aria-label="«{{ doc.title }}» ni o'chirish" title="O'chirish"
+    <button class="icon-btn" id="doc-{{ doc.pk }}-delete" type="button" aria-label="«{{ doc.title }}» ni o'chirish" title="O'chirish"
             hx-post="{% url 'documents:delete' doc.pk %}" hx-target="#doc-list"
             hx-confirm="«{{ doc.title }}» o'chirilsinmi? Fayl va uning indeksi o'chiriladi.">
       <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10M6 4V2.5h4V4M4.5 4l.6 9h5.8l.6-9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>

@@ -5,10 +5,10 @@
     <input class="upload__input" type="file" name="file" accept=".pdf,application/pdf" multiple required>
     <svg class="upload__icon" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0l-4 4m4-4l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
     <span class="upload__title">PDF fayllarni shu yerga tashlang yoki <span class="upload__link">tanlang</span></span>
-    <span class="upload__hint">Bir nechta fayl · har biri {{ max_upload_mb }} MB gacha · lotin yoki kirill</span>
+    <span class="upload__hint">Bir nechta fayl · har biri {{ max_upload_mb }} MB gacha · lotin yoki kirill · tanlangan zahoti yuklanadi</span>
     <span class="upload__busy"><span class="spinner spinner--dark" aria-hidden="true"></span> Yuklanmoqda…</span>
   </label>
-  <button class="btn btn--primary upload__button" type="submit">Yuklash</button>
+  <button class="btn btn--s upload__button" type="submit">Yuklash</button>
   {% for message in errors %}<p class="upload__message upload__message--error" role="alert">{{ message }}</p>{% endfor %}
   {% if uploaded_message %}<p class="upload__message upload__message--ok" role="status">{{ uploaded_message }}</p>{% endif %}
 </form>
