@@ -217,27 +217,29 @@ PDF'lar manba matnidan yaratilgan (matn qatlami bor), repoga kiritilmagan.
 
 Har bir natijada: fayl nomi, sahifa raqami, eng mos jumlasi ajratilgan parcha va o'xshashlik foizi; natijalar foiz bo'yicha kamayish tartibida.
 
-**1. «ish haqi qanday hisoblanadi»** — Mehnat kodeksining «Ish haqining tuzilishi» (44-sahifa, 71%) va «Mehnatga haq toʻlash va ish haqi tushunchalari» (42-sahifa, 70%) moddalari.
+Ko'k ramkadagi «Eng mos jumla» — parchaning so'rovga ma'nosi eng yaqin jumlasi (jumla vektori bo'yicha tanlangan, so'z mosligi bo'yicha emas). Foiz rangi: yashil ≥60%, sariq 45–59%, kulrang <45%.
+
+**1. «ish haqi qanday hisoblanadi»** — 44-sahifa (71%): «Ish haqining asosiy (bazaviy) qismi uning doimiy tarkibiy qismi boʻlib, xodimga belgilangan mehnat normalariga (tarif stavkalariga, maoshlarga) koʻra…»; keyingi natijalar — ish haqi tushunchasi (42-sahifa) va o'rtacha ish haqini hisoblash (47-sahifa).
 
 ![ish haqi qanday hisoblanadi](docs/screenshots/01-ish-haqi.png)
 
-**2. «oylik maosh qachon beriladi» (sinonim)** — matnda «maosh» so'zi yo'q, lekin «ish haqi toʻlash muddatlari» haqidagi sahifa birinchi (46-sahifa, 64%).
+**2. «oylik maosh qachon beriladi» (sinonim)** — matnda «maosh» so'zi yo'q, lekin birinchi natija aynan javob (46-sahifa, 64%): «Xodimlarga ish haqi toʻlash muddatlari … har yarim oyda bir martadan kam boʻlishi mumkin emas. Xodimlarga oylik ish haqi … ikki qismga boʻlingan holda … toʻlanadi».
 
 ![oylik maosh qachon beriladi](docs/screenshots/02-maosh-sinonim.png)
 
-**3. «pensiyaga necha yoshda chiqiladi» (lotin so'rov → kirill hujjat)** — pensiya yoshi haqidagi moddalar: imtiyozli yosh (3-sahifa, 69%) va «Ёшга доир пенсия олиш ҳуқуқи» (2-sahifa, 69%).
+**3. «pensiyaga necha yoshda chiqiladi» (lotin so'rov → kirill hujjat)** — imtiyozli pensiya yoshi (3-sahifa, 69%) va asosiy javob (2-sahifa, 69%): «Ёшга доир пенсия олиш ҳуқуқига: эркаклар — 60 ёшга тўлганда ва иш стажлари камида 25 йил бўлган тақдирда; аёллар — 55 ёшга…».
 
 ![pensiyaga necha yoshda chiqiladi](docs/screenshots/03-pensiya-kirill.png)
 
-**4. «yillik ta'til necha kun»** — «Har yilgi asosiy eng kam mehnat taʼtili» moddasi (36-sahifa, 61%).
+**4. «yillik ta'til necha kun»** — har yilgi mehnat taʼtili moddalari: uzaytirilgan taʼtil (36-sahifa, 61%), taʼtilni keyingi yilga ko'chirish (40-sahifa) va birinchi ish yili uchun taʼtil (39-sahifa).
 
 ![yillik ta'til necha kun](docs/screenshots/04-tatil.png)
 
-**5. «hodimni ishdan bo'shatish» (imlo xatosi: «xodim»)** — birinchi o'rinda «ishdan chetlashtirish» (16-sahifa, 68%) — yaqin, lekin boshqa tushuncha; to'g'ri javob — ish beruvchi tashabbusi bilan mehnat shartnomasini bekor qilish — ikkinchi o'rinda (21-sahifa, 66%).
+**5. «hodimni ishdan bo'shatish» (imlo xatosi: «xodim»)** — birinchi o'rinda «Xodimni ishdan chetlashtirish» (16-sahifa, 68%) — yaqin, lekin boshqa tushuncha; ikkinchisi to'g'ri mavzu (21-sahifa, 66%): «Ish beruvchining xodimlarni ishdan boʻshatish toʻgʻrisidagi axborotni taqdim etishi».
 
 ![hodimni ishdan bo'shatish](docs/screenshots/05-hodim-xato.png)
 
-**6. «Toshkentdagi kuchli yer silkinishi» (huquqiy bo'lmagan matn, sinonim)** — matnda «zilzila» so'zi ishlatilgan; seysmik faollik (9-sahifa) va 1966-yilgi zilzila (1-sahifa) haqidagi parchalar topildi. Foiz pastroq (53%) — so'z bir xil emas, faqat ma'no yaqin.
+**6. «Toshkentdagi kuchli yer silkinishi» (huquqiy bo'lmagan matn, sinonim)** — 12-sahifa kartasidagi eng mos jumla: «1966-yil 26-aprelda Toshkentda yuz bergan zilzila natijasida shahar jiddiy shikastlandi» — «yer silkinishi» va «zilzila» bir xil so'z emas, ma'no bo'yicha topildi. Birinchi karta (9-sahifa, 53%) iqlim haqidagi parcha — unda zilzila haqida jumla yo'q va foiz ham past (sariq): bu holda tizim to'g'ri javobni 3-o'ringa qo'ygan.
 
 ![Toshkentdagi kuchli yer silkinishi](docs/screenshots/06-toshkent.png)
 
@@ -256,6 +258,8 @@ Har bir natijada: fayl nomi, sahifa raqami, eng mos jumlasi ajratilgan parcha va
 | intfloat/multilingual-e5-large-instruct | 0.606 | **0.970** | 0.761 | 0.22 |
 
 `bge-m3` bilan 33 ta so'rovdan 32 tasida to'g'ri sahifa birinchi 10 ta ichida, 22 tasida birinchi o'rinda. Uchala model farqi 1–2 so'rov; eng yuqori hit@1 va MRR `bge-m3` da, shuning uchun u standart bo'lib qoldi (boshqa model qo'shimcha yuklab olishni talab qiladi, sezilarli foyda bermaydi). Har bir so'rov bo'yicha natijalar va boshqa modelni sinash buyruqlari: [`eval/BAKEOFF.md`](eval/BAKEOFF.md). Model `.env` dagi `EMBEDDING_MODEL` orqali almashtiriladi.
+
+Jumla vektorlari bilan reytingni yaxshilash ham sinab ko'rildi (parcha balini eng yaxshi jumla bali bilan `max` yoki o'rtacha qilib birlashtirish): `max` MRR'ni 0.754 ga tushirdi, o'rtacha esa 3 ta so'rovni ko'tarib, 4 tasini tushirdi (MRR 0.816 — farq shovqin darajasida). Shuning uchun reyting parcha vektorida qoldi, jumla vektorlari faqat eng mos jumlani ko'rsatish uchun ishlatiladi; batafsil — [`eval/BAKEOFF.md`](eval/BAKEOFF.md).
 
 Diagnostika: HNSW indeksi aniq (to'liq) qidiruvga nisbatan birorta nomzodni yo'qotmadi (990 tadan 0), ya'ni xatolar qidiruv mexanizmida emas, modelning o'zbek tilini tushunishida.
 

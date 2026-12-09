@@ -17,6 +17,21 @@ the first query of a run also loads the model.
 Not compared: `Dovud-Asadov/e5-uz-v3` (768-d; the vector column is fixed at 1024) and
 domain-specific legal fine-tunes (the target documents are arbitrary).
 
+## Tried and dropped: scoring a chunk by its best sentence
+
+With per-sentence vectors available, the final score was tried as `max(chunk, best sentence)` and
+`(chunk + best sentence) / 2`, both over the full candidate pool (bge-m3, same 33 queries):
+
+| Final score | hit@1 | recall@10 | MRR@10 |
+|---|---|---|---|
+| chunk cosine (kept) | 0.667 | 0.970 | 0.813 |
+| max(chunk, best sentence) | 0.576 | 1.000 | 0.754 |
+| mean(chunk, best sentence) | 0.697 | 0.970 | 0.816 |
+
+`max` lets short sentences outrank whole passages; `mean` moves 3 queries up and 4 down (net +1),
+which is churn rather than an improvement. Sentence vectors therefore only choose the highlighted
+sentence; ranking stays on the chunk vector.
+
 ## Rank of the first relevant result per query
 
 "—" means the answer was not in the top 10.
