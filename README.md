@@ -39,7 +39,9 @@ Tekshirish: `curl http://localhost:8000/health/` → `{"db": "ok", "model_loaded
 
 1. Sahifaning pastki qismidagi «Hujjatlar» bo'limida PDF faylni tanlab, **Yuklash** ni bosing.
 2. Hujjat holati avtomatik yangilanadi: `Navbatda` → `Qayta ishlanmoqda 15/40` → `Tayyor`. Matn qatlami bo'lmagan (skanerlangan) PDF `Matn topilmadi` deb belgilanadi.
-3. Yuqoridagi maydonga savol yozib, **Qidirish** ni bosing.
+3. Yuqoridagi maydonga savol yozib, **Qidirish** ni bosing. Natija nomini bossangiz, PDF aynan o'sha sahifada ochiladi.
+
+![Hujjatlar ro'yxati](docs/screenshots/00-hujjatlar.png)
 
 ### Resurslar
 
@@ -109,7 +111,8 @@ Kod qatlamlari: `views` (so'rovni o'qish) → `services` (use-case, tranzaksiya)
 
 - Ochiq (MIT litsenziya), 100+ til, jumladan o'zbek tili; ko'p tilli retrieval benchmark'larida (MIRACL, MKQA) kuchli.
 - 1024 o'lchamli vektor, query prefiksi kerak emas, CPU'da ishlaydi.
-- Ko'rib chiqilgan muqobillar: `intfloat/multilingual-e5-base` (kichikroq, RAM kam bo'lsa `EMBEDDING_MODEL` orqali almashtiriladi, `query:`/`passage:` prefikslari avtomatik qo'shiladi), LaBSE (eskiroq, retrieval uchun kuchsizroq). Ochiq, retrieval uchun o'qitilgan sifatli o'zbekcha model hozircha yo'q.
+- **O'lchab tanlangan:** `Snowflake/snowflake-arctic-embed-l-v2.0` va `intfloat/multilingual-e5-large-instruct` bilan bir xil o'zbekcha baholash to'plamida solishtirildi (4-bo'lim) — `bge-m3` eng yuqori hit@1 va MRR ko'rsatdi.
+- Model `.env` orqali almashtiriladi (`EMBEDDING_MODEL`); so'rov prefiksi model konfiguratsiyasidan olinadi, kerak bo'lsa `EMBEDDING_QUERY_PREFIX` bilan beriladi. Vektor o'lchami 1024 dan farq qiladigan model (masalan, 768) yangi baza talab qiladi.
 
 ### Matnni tayyorlash (indekslash va so'rov uchun bir xil funksiya)
 
@@ -148,7 +151,7 @@ Taqriban eng yaqin qo'shnilarni topadigan graf indeks: millisekundlarda javob. B
 
 Cross-encoder (`BAAI/bge-reranker-v2-m3`) so'rov va parchani **birga** o'qiydi va ularning mosligini to'g'ridan-to'g'ri baholaydi — ikki mustaqil vektorni solishtirishdan aniqroq. U ikkinchi bosqich: cosine bo'yicha eng yaxshi `RERANK_CANDIDATES` (20) ta nomzodni qayta baholaydi, qolganlari tashlanadi — natijalarning hammasi bitta shkalada bo'lishi uchun.
 
-O'lchangan natijalar (6 CPU, sinov korpusi):
+O'lchangan natijalar (6 CPU, dastlabki kichik sinov to'plami):
 
 | | Cosine (standart) | Reranker bilan |
 |---|---|---|
@@ -158,7 +161,7 @@ O'lchangan natijalar (6 CPU, sinov korpusi):
 | «pensiyaga necha yoshda chiqiladi» | to'g'ri sahifa 71%, keyingisi 63% | to'g'ri sahifa **95%**, keyingisi 13% |
 | «maosh qachon beriladi» | to'g'ri sahifa 54% (1-o'rin) | to'g'ri sahifa 2% (1-o'rin, lekin past ishonch) |
 
-Xulosa: reranker mos va mos bo'lmagan natijalarni keskin ajratadi (95–100% va 0–15%), birinchi o'rindagi natija esa sinov korpusida o'zgarmadi. CPU'da har bir qidiruvga 15 soniyagacha qo'shgani uchun u **standart holatda o'chiq**; GPU bo'lsa yoki aniq foiz muhim bo'lsa, `.env` da `RERANK_ENABLED=true` qilib `make up` bilan yoqiladi (model build vaqtida image'ga qo'shiladi).
+Xulosa: reranker mos va mos bo'lmagan natijalarni keskin ajratadi (95–100% va 0–15%), birinchi o'rindagi natija esa bu to'plamda o'zgarmadi. CPU'da har bir qidiruvga 15 soniyagacha qo'shgani uchun u **standart holatda o'chiq**; GPU bo'lsa yoki aniq foiz muhim bo'lsa, `.env` da `RERANK_ENABLED=true` qilib `make up` bilan yoqiladi (model build vaqtida image'ga qo'shiladi).
 
 ### Model weights image ichida
 
@@ -181,7 +184,7 @@ Foizni qanday tushunish kerak:
 
 - Bu **ehtimollik emas**, ikki vektorning geometrik yaqinligi. «70%» — «70% ehtimol bilan to'g'ri javob» degani emas.
 - `bge-m3` da cosine qiymatlari tor oraliqda to'planadi: mavzuga aloqasi yo'q matn ham ko'pincha **30–45%**, mos keladigan parchalar odatda **55–80%** oralig'ida bo'ladi. Shuning uchun foizni mutlaq baho sifatida emas, natijalar orasidagi **nisbiy yaqinlik** sifatida o'qish kerak.
-- Misol (sinov korpusida): «pensiyaga necha yoshda chiqiladi» → kirillcha pensiya sahifasi 71%, boshqa mavzudagi sahifalar 35–50%.
+- Misol (4-bo'limdagi korpus): «pensiyaga necha yoshda chiqiladi» → pensiya yoshi haqidagi moddalar 69%; bitta so'z «maosh» esa mos sahifani topa olmaydi va hamma natijalar 34–37% atrofida — aniq javob yo'qligining belgisi.
 
 Reranker yoqilganda foiz = `round(sigmoid(cross_encoder(q, p)) × 100)` — modelning (so'rov, parcha) juftligi uchun moslik bahosi. U 0–100% bo'ylab keng tarqaladi, lekin u ham kalibrlangan ehtimollik emas. Ikkala rejimda ham saralash va foiz bitta sondan olinadi.
 
@@ -198,6 +201,34 @@ Reranker yoqilganda foiz = `round(sigmoid(cross_encoder(q, p)) × 100)` — mode
 | «Toshkent» maqolasi (huquqiy bo'lmagan matn) | lotin | 16 | uz.wikipedia.org |
 
 PDF'lar manba matnidan yaratilgan (matn qatlami bor), repoga kiritilmagan.
+
+### Namuna so'rovlar
+
+Har bir natijada: fayl nomi, sahifa raqami, so'rov so'zlari belgilangan parcha va o'xshashlik foizi; natijalar foiz bo'yicha kamayish tartibida.
+
+**1. «ish haqi qanday hisoblanadi»** — Mehnat kodeksining «Ish haqining tuzilishi» (44-sahifa, 71%) va «Mehnatga haq toʻlash va ish haqi tushunchalari» (42-sahifa, 70%) moddalari.
+
+![ish haqi qanday hisoblanadi](docs/screenshots/01-ish-haqi.png)
+
+**2. «oylik maosh qachon beriladi» (sinonim)** — matnda «maosh» so'zi yo'q, lekin «ish haqi toʻlash muddatlari» haqidagi sahifa birinchi (46-sahifa, 64%).
+
+![oylik maosh qachon beriladi](docs/screenshots/02-maosh-sinonim.png)
+
+**3. «pensiyaga necha yoshda chiqiladi» (lotin so'rov → kirill hujjat)** — pensiya yoshi haqidagi moddalar: imtiyozli yosh (3-sahifa, 69%) va «Ёшга доир пенсия олиш ҳуқуқи» (2-sahifa, 69%).
+
+![pensiyaga necha yoshda chiqiladi](docs/screenshots/03-pensiya-kirill.png)
+
+**4. «yillik ta'til necha kun»** — «Har yilgi asosiy eng kam mehnat taʼtili» moddasi (36-sahifa, 61%).
+
+![yillik ta'til necha kun](docs/screenshots/04-tatil.png)
+
+**5. «hodimni ishdan bo'shatish» (imlo xatosi: «xodim»)** — birinchi o'rinda «ishdan chetlashtirish» (16-sahifa, 68%) — yaqin, lekin boshqa tushuncha; to'g'ri javob — ish beruvchi tashabbusi bilan mehnat shartnomasini bekor qilish — ikkinchi o'rinda (21-sahifa, 66%).
+
+![hodimni ishdan bo'shatish](docs/screenshots/05-hodim-xato.png)
+
+**6. «Toshkentdagi kuchli yer silkinishi» (huquqiy bo'lmagan matn, sinonim)** — matnda «zilzila» so'zi ishlatilgan; seysmik faollik (9-sahifa) va 1966-yilgi zilzila (1-sahifa) haqidagi parchalar topildi. Foiz pastroq (53%) — so'z bir xil emas, faqat ma'no yaqin.
+
+![Toshkentdagi kuchli yer silkinishi](docs/screenshots/06-toshkent.png)
 
 ### Baholash (`make eval`)
 
