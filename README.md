@@ -39,7 +39,7 @@ Tekshirish: `curl http://localhost:8000/health/` → `{"db": "ok", "model_loaded
 
 1. Sahifaning pastki qismidagi «Hujjatlar» bo'limida bir yoki bir nechta PDF faylni belgilangan maydonga tashlang yoki tanlang — yuklash darhol boshlanadi.
 2. Hujjat holati avtomatik yangilanadi: `Navbatda` → `Qayta ishlanmoqda 15/40` (progress chizig'i bilan) → `Tayyor`. Matn qatlami bo'lmagan (skanerlangan) PDF `Matn topilmadi` deb belgilanadi.
-3. Yuqoridagi maydonga savol yozib, **Qidirish** ni bosing yoki misol so'rovlardan birini tanlang. Har bir natijada so'rovga ma'nosi eng yaqin jumla «Eng mos jumla» bloki sifatida ajratib ko'rsatiladi; foiz rangi yaqinlik darajasini bildiradi; «PDF'da ochish» tugmasi faylni aynan shu sahifada ochadi.
+3. Yuqoridagi maydonga savol yozib, **Qidirish** ni bosing yoki misol so'rovlardan birini tanlang. Har bir natijada so'rovga ma'nosi eng yaqin jumla «Eng mos jumla» bloki sifatida ajratib ko'rsatiladi; foiz yonida daraja so'zi va rangi (Juda mos / Mos / Qisman mos); «PDF'da ochish» tugmasi faylni aynan shu sahifada ochadi. Eng yaxshi natija ham zaif bo'lsa yoki biror hujjat hali indekslanayotgan bo'lsa, ro'yxat tepasida ogohlantirish chiqadi.
 
 Yangilangandan keyin (jumla vektorlari qo'shilgan versiya) mavjud hujjatlar uchun bir marta `make reindex` bajaring.
 
@@ -197,7 +197,7 @@ Foizni qanday tushunish kerak:
 
 Reranker yoqilganda foiz = `round(sigmoid(cross_encoder(q, p)) × 100)` — modelning (so'rov, parcha) juftligi uchun moslik bahosi. U 0–100% bo'ylab keng tarqaladi, lekin u ham kalibrlangan ehtimollik emas. Ikkala rejimda ham saralash va foiz bitta sondan olinadi.
 
-Jumla vektorlari faqat ko'rsatish uchun ishlatiladi: qaysi jumlani ajratishni belgilaydi, lekin natijalar tartibiga va foizga ta'sir qilmaydi. Tartib ham, foiz ham parcha (chunk) vektori bilan so'rov vektori orasidagi bitta cosine qiymatidan olinadi. Interfeysda foiz rangi uchta darajaga bo'lingan (≥60% yashil, 45–59% sariq, <45% kulrang) — bu ham yuqoridagi tor diapazonni o'qishni osonlashtirish uchun, ehtimollik emas.
+Jumla vektorlari faqat ko'rsatish uchun ishlatiladi: qaysi jumlani ajratishni belgilaydi, lekin natijalar tartibiga va foizga ta'sir qilmaydi. Tartib ham, foiz ham parcha (chunk) vektori bilan so'rov vektori orasidagi bitta cosine qiymatidan olinadi. Interfeysda foiz yonida uchta daraja ko'rsatiladi: «Juda mos» (≥60%, yashil), «Mos» (45–59%, sariq), «Qisman mos» (<45%, kulrang) — bu ham yuqoridagi tor diapazonni o'qishni osonlashtirish uchun, ehtimollik emas.
 
 ---
 
@@ -217,7 +217,7 @@ PDF'lar manba matnidan yaratilgan (matn qatlami bor), repoga kiritilmagan.
 
 Har bir natijada: fayl nomi, sahifa raqami, eng mos jumlasi ajratilgan parcha va o'xshashlik foizi; natijalar foiz bo'yicha kamayish tartibida.
 
-Ko'k ramkadagi «Eng mos jumla» — parchaning so'rovga ma'nosi eng yaqin jumlasi (jumla vektori bo'yicha tanlangan, so'z mosligi bo'yicha emas). Foiz rangi: yashil ≥60%, sariq 45–59%, kulrang <45%.
+Ko'k ramkadagi «Eng mos jumla» — parchaning so'rovga ma'nosi eng yaqin jumlasi (jumla vektori bo'yicha tanlangan, so'z mosligi bo'yicha emas). Foiz yonidagi daraja: «Juda mos» ≥60%, «Mos» 45–59%, «Qisman mos» <45%.
 
 **1. «ish haqi qanday hisoblanadi»** — 44-sahifa (71%): «Ish haqining asosiy (bazaviy) qismi uning doimiy tarkibiy qismi boʻlib, xodimga belgilangan mehnat normalariga (tarif stavkalariga, maoshlarga) koʻra…»; keyingi natijalar — ish haqi tushunchasi (42-sahifa) va o'rtacha ish haqini hisoblash (47-sahifa).
 
@@ -242,6 +242,10 @@ Ko'k ramkadagi «Eng mos jumla» — parchaning so'rovga ma'nosi eng yaqin jumla
 **6. «Toshkentdagi kuchli yer silkinishi» (huquqiy bo'lmagan matn, sinonim)** — 12-sahifa kartasidagi eng mos jumla: «1966-yil 26-aprelda Toshkentda yuz bergan zilzila natijasida shahar jiddiy shikastlandi» — «yer silkinishi» va «zilzila» bir xil so'z emas, ma'no bo'yicha topildi. Birinchi karta (9-sahifa, 53%) iqlim haqidagi parcha — unda zilzila haqida jumla yo'q va foiz ham past (sariq): bu holda tizim to'g'ri javobni 3-o'ringa qo'ygan.
 
 ![Toshkentdagi kuchli yer silkinishi](docs/screenshots/06-toshkent.png)
+
+**Zaif natija.** Semantik qidiruv har doim eng yaqin parchalarni qaytaradi — ma'nosiz so'rovga ham. Shuning uchun eng yaxshi natija «Qisman mos» bo'lsa, tizim buni ochiq aytadi:
+
+![Zaif natija haqida ogohlantirish](docs/screenshots/08-zaif-natija.png)
 
 ### Baholash (`make eval`)
 
