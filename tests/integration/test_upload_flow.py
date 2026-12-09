@@ -117,7 +117,9 @@ def _make_document(status: str) -> Document:
 
 def test_list_polls_only_while_indexing(client: Client) -> None:
     _make_document(DocumentStatus.READY)
-    assert "every 3s" not in client.get("/documents/").content.decode()
+    body = client.get("/documents/").content.decode()
+    assert "every 3s" not in body
+    assert 'aria-label="«ready.pdf» ni o\'chirish"' in body
 
     _make_document(DocumentStatus.PROCESSING)
     assert "every 3s" in client.get("/documents/").content.decode()

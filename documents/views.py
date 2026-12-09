@@ -30,7 +30,8 @@ def upload(request: HttpRequest) -> HttpResponse:
             uploaded = services.upload_document(form.cleaned_data["file"])
         except UploadError as exc:
             form.add_error("file", str(exc))
-    response = render(request, "documents/_upload_form.html", {"form": form, "uploaded": uploaded})
+    context = {"form": form, "uploaded": uploaded, "max_upload_mb": settings.MAX_UPLOAD_MB}
+    response = render(request, "documents/_upload_form.html", context)
     if uploaded is not None:
         response["HX-Trigger"] = LIST_CHANGED_EVENT
     return response

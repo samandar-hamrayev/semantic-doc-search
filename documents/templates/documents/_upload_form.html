@@ -1,11 +1,14 @@
-<form class="upload-form" hx-post="{% url 'documents:upload' %}" hx-encoding="multipart/form-data"
-      hx-swap="outerHTML" hx-disabled-elt="find button">
+<form class="upload" hx-post="{% url 'documents:upload' %}" hx-encoding="multipart/form-data"
+      hx-swap="outerHTML" hx-trigger="submit, change" hx-disabled-elt="find button">
   {% csrf_token %}
-  <input class="upload-form__input" type="file" name="file" accept=".pdf,application/pdf" required>
-  <button class="upload-form__button" type="submit">Yuklash</button>
-  {% if form.file.errors %}
-    <p class="upload-form__message upload-form__message--error">{{ form.file.errors.0 }}</p>
-  {% elif uploaded %}
-    <p class="upload-form__message upload-form__message--ok">«{{ uploaded.title }}» yuklandi va navbatga qo'yildi.</p>
-  {% endif %}
+  <label class="upload__zone">
+    <input class="upload__input" type="file" name="file" accept=".pdf,application/pdf" required>
+    <svg class="upload__icon" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0l-4 4m4-4l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    <span class="upload__title">PDF faylni shu yerga tashlang yoki <span class="upload__link">tanlang</span></span>
+    <span class="upload__hint">Har biri {{ max_upload_mb }} MB gacha · lotin yoki kirill</span>
+    <span class="upload__busy"><span class="spinner spinner--dark" aria-hidden="true"></span> Yuklanmoqda…</span>
+  </label>
+  <button class="btn btn--primary upload__button" type="submit">Yuklash</button>
+  {% if form.file.errors %}<p class="upload__message upload__message--error" role="alert">{{ form.file.errors.0 }}</p>{% endif %}
+  {% if uploaded %}<p class="upload__message upload__message--ok" role="status">«{{ uploaded.title }}» yuklandi, indekslash navbatga qo'yildi.</p>{% endif %}
 </form>

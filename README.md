@@ -37,9 +37,9 @@ Tekshirish: `curl http://localhost:8000/health/` → `{"db": "ok", "model_loaded
 
 ### Foydalanish
 
-1. Sahifaning pastki qismidagi «Hujjatlar» bo'limida PDF faylni tanlab, **Yuklash** ni bosing.
-2. Hujjat holati avtomatik yangilanadi: `Navbatda` → `Qayta ishlanmoqda 15/40` → `Tayyor`. Matn qatlami bo'lmagan (skanerlangan) PDF `Matn topilmadi` deb belgilanadi.
-3. Yuqoridagi maydonga savol yozib, **Qidirish** ni bosing. Har bir natijada so'rovga ma'nosi eng yaqin jumla ajratib ko'rsatiladi; natija nomini bossangiz, PDF aynan o'sha sahifada ochiladi.
+1. Sahifaning pastki qismidagi «Hujjatlar» bo'limida PDF faylni belgilangan maydonga tashlang yoki tanlang — yuklash darhol boshlanadi.
+2. Hujjat holati avtomatik yangilanadi: `Navbatda` → `Qayta ishlanmoqda 15/40` (progress chizig'i bilan) → `Tayyor`. Matn qatlami bo'lmagan (skanerlangan) PDF `Matn topilmadi` deb belgilanadi.
+3. Yuqoridagi maydonga savol yozib, **Qidirish** ni bosing yoki misol so'rovlardan birini tanlang. Har bir natijada so'rovga ma'nosi eng yaqin jumla «Eng mos jumla» bloki sifatida ajratib ko'rsatiladi; foiz rangi yaqinlik darajasini bildiradi; «PDF'da ochish» tugmasi faylni aynan shu sahifada ochadi.
 
 Yangilangandan keyin (jumla vektorlari qo'shilgan versiya) mavjud hujjatlar uchun bir marta `make reindex` bajaring.
 

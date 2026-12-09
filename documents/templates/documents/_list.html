@@ -1,28 +1,29 @@
-<div class="doc-list"
-     {% if has_active %}hx-get="{% url 'documents:list' %}" hx-trigger="every 3s" hx-target="#doc-list"{% endif %}>
+<ul class="doc-list" {% if has_active %}hx-get="{% url 'documents:list' %}" hx-trigger="every 3s" hx-target="#doc-list"{% endif %}>
   {% for doc in documents %}
-    <div class="doc-list__item">
-      <div class="doc-list__info">
-        <a class="doc-list__title" href="{% url 'documents:file' doc.pk %}" target="_blank" rel="noopener">{{ doc.title }}</a>
-        <span class="doc-list__meta">
-          {% if doc.page_count %}{{ doc.page_count }} sahifa · {% endif %}{{ doc.size_bytes|filesizeformat }}
-        </span>
-        {% if doc.status == "no_text" %}
-          <span class="doc-list__note">Skanerlangan PDF: matn qatlami yo'q, qidiruvda qatnashmaydi (OCR talab qilinadi).</span>
-        {% elif doc.status == "ready" and doc.embedding_model != current_model %}
-          <span class="doc-list__note">Boshqa model bilan indekslangan — qayta indekslang (make reindex).</span>
-        {% elif doc.status == "failed" %}
-          <span class="doc-list__note">Faylni o'qib bo'lmadi: {{ doc.error_message|truncatechars:120 }}</span>
-        {% endif %}
+  <li class="doc-row doc-row--{{ doc.status }}">
+    <div class="doc-row__main">
+      <a class="doc-row__title" href="{% url 'documents:file' doc.pk %}" target="_blank" rel="noopener">{{ doc.title }}</a>
+      <span class="doc-row__meta">{% if doc.page_count %}{{ doc.page_count }} sahifa · {% endif %}{{ doc.size_bytes|filesizeformat }} · {{ doc.created_at|date:"j M, H:i" }}</span>
+      {% if doc.status == "processing" and doc.page_count %}
+      <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="{{ doc.page_count }}" aria-valuenow="{{ doc.pages_done }}" aria-label="Indekslash">
+        <div class="progress__bar" style="width: {% widthratio doc.pages_done doc.page_count 100 %}%"></div>
       </div>
-      <span class="doc-list__status doc-list__status--{{ doc.status }}">
-        {{ doc.get_status_display }}{% if doc.status == "processing" and doc.page_count %} {{ doc.pages_done }}/{{ doc.page_count }}{% endif %}
-      </span>
-      <button class="doc-list__delete" type="button"
-              hx-post="{% url 'documents:delete' doc.pk %}" hx-target="#doc-list"
-              hx-confirm="«{{ doc.title }}» o'chirilsinmi?">O'chirish</button>
+      {% endif %}
+      {% if doc.status == "no_text" %}<span class="doc-row__note doc-row__note--warn">Skanerlangan PDF: matn qatlami yo'q, qidiruvda qatnashmaydi (OCR talab qilinadi).</span>
+      {% elif doc.status == "ready" and doc.embedding_model != current_model %}<span class="doc-row__note doc-row__note--warn">Boshqa model bilan indekslangan — <code>make reindex</code> bilan qayta indekslang.</span>
+      {% elif doc.status == "failed" %}<span class="doc-row__note doc-row__note--err">Faylni o'qib bo'lmadi: {{ doc.error_message|truncatechars:120 }}</span>{% endif %}
     </div>
+    <span class="status status--{{ doc.status }}">
+      <span class="status__dot" aria-hidden="true"></span>
+      {{ doc.get_status_display }}{% if doc.status == "processing" and doc.page_count %} {{ doc.pages_done }}/{{ doc.page_count }}{% endif %}
+    </span>
+    <button class="icon-btn" type="button" aria-label="«{{ doc.title }}» ni o'chirish" title="O'chirish"
+            hx-post="{% url 'documents:delete' doc.pk %}" hx-target="#doc-list"
+            hx-confirm="«{{ doc.title }}» o'chirilsinmi? Fayl va uning indeksi o'chiriladi.">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10M6 4V2.5h4V4M4.5 4l.6 9h5.8l.6-9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </li>
   {% empty %}
-    <p class="doc-list__empty">Hali hujjat yuklanmagan.</p>
+  <li class="doc-list__empty">Hali hujjat yuklanmagan. Qidiruv ishlashi uchun kamida bitta PDF yuklang.</li>
   {% endfor %}
-</div>
+</ul>

@@ -143,6 +143,11 @@ FTS_CANDIDATES = env_int("FTS_CANDIDATES", 30)
 RESULTS_LIMIT = env_int("RESULTS_LIMIT", 10)
 DEDUPE_BY_PAGE = env_bool("DEDUPE_BY_PAGE", True)
 SNIPPET_CHARS = env_int("SNIPPET_CHARS", 350)
+SEARCH_EXAMPLES = env_list(
+    "SEARCH_EXAMPLES",
+    "ish haqi qanday hisoblanadi,pensiyaga necha yoshda chiqiladi,"
+    "yillik ta'til necha kun,Toshkentdagi kuchli yer silkinishi",
+)
 # Evidence: an adjacent sentence this close to the best one is highlighted with it.
 EVIDENCE_DELTA = float(env_str("EVIDENCE_DELTA", "0.02"))
 # Colour bands of the displayed percentage (relative closeness, not a probability).

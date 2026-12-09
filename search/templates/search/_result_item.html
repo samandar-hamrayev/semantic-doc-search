@@ -1,10 +1,19 @@
 <article class="result-card">
-  <header class="result-card__header">
-    <a class="result-card__title" href="{% url 'documents:file' result.document_id %}#page={{ result.page_number }}"
-       target="_blank" rel="noopener">{{ result.document_title }}</a>
-    <span class="result-card__page">{{ result.page_number }}-sahifa</span>
-    <span class="result-card__score score--{{ result.band }}">{{ result.percent }}%</span>
+  <header class="result-card__head">
+    <div class="result-card__doc">
+      <svg class="result-card__icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1h5l4 4v10H4z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M9 1v4h4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      <a class="result-card__title" href="{% url 'documents:file' result.document_id %}#page={{ result.page_number }}"
+         target="_blank" rel="noopener">{{ result.document_title }}</a>
+      <span class="chip chip--page">{{ result.page_number }}-sahifa</span>
+    </div>
+    <span class="score score--{{ result.band }}" style="--p: {{ result.percent }}"
+          title="O'xshashlik {{ result.percent }}%: so'rov va parcha vektorlari orasidagi cosine yaqinlik. Bu ehtimollik emas — natijalarni o'zaro solishtirish uchun.">
+      <span class="score__bar" aria-hidden="true"></span>
+      <span class="score__value">{{ result.percent }}%</span>
+      <span class="visually-hidden">o'xshashlik (nisbiy yaqinlik, ehtimollik emas)</span>
+    </span>
   </header>
+
   <div class="result-card__body">
     {% if result.snippet.evidence %}
       {% if result.snippet.before or result.snippet.cut_start %}<p class="result-card__context">{% if result.snippet.cut_start %}…{% endif %}{{ result.snippet.before }}</p>{% endif %}
@@ -14,12 +23,16 @@
       <p class="result-card__context">{{ result.snippet.before }}{% if result.snippet.cut_end %}…{% endif %}</p>
     {% endif %}
   </div>
-  <details class="result-card__details">
-    <summary>To'liq parchani ko'rsatish</summary>
-    <div class="result-card__full">
-      {% if result.full.before %}<p class="result-card__context">{{ result.full.before }}</p>{% endif %}
-      {% if result.full.evidence %}<p class="result-card__evidence">{{ result.full.evidence }}</p>{% endif %}
-      {% if result.full.after %}<p class="result-card__context">{{ result.full.after }}</p>{% endif %}
-    </div>
-  </details>
+
+  <footer class="result-card__foot">
+    <a class="btn btn--ghost btn--s" href="{% url 'documents:file' result.document_id %}#page={{ result.page_number }}" target="_blank" rel="noopener">PDF'da ochish ↗</a>
+    <details class="result-card__details">
+      <summary class="btn btn--ghost btn--s"><span class="when-closed">To'liq parchani ko'rsatish</span><span class="when-open">Yashirish</span></summary>
+      <div class="result-card__full">
+        {% if result.full.before %}<p class="result-card__context">{{ result.full.before }}</p>{% endif %}
+        {% if result.full.evidence %}<p class="result-card__evidence">{{ result.full.evidence }}</p>{% endif %}
+        {% if result.full.after %}<p class="result-card__context">{{ result.full.after }}</p>{% endif %}
+      </div>
+    </details>
+  </footer>
 </article>

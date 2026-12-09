@@ -18,3 +18,18 @@ def test_result_card_escapes_passage_text() -> None:
     assert "&lt;script&gt;" in html
     assert "<script>" not in html
     assert "result-card__evidence" in html
+
+
+def test_htmx_results_swap_the_query_input_out_of_band() -> None:
+    html = render_to_string(
+        "search/_results.html", {"query": "ish haqi", "results": [], "is_htmx": True}
+    )
+
+    assert 'id="q"' in html and 'hx-swap-oob="true"' in html
+    assert 'value="ish haqi"' in html
+
+
+def test_full_page_results_do_not_duplicate_the_query_input() -> None:
+    html = render_to_string("search/_results.html", {"query": "ish haqi", "results": []})
+
+    assert 'id="q"' not in html

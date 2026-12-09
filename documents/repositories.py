@@ -8,7 +8,7 @@ from typing import Any
 from django.contrib.postgres.search import SearchVector
 from django.utils import timezone
 
-from documents.models import Chunk, Document, Sentence
+from documents.models import Chunk, Document, DocumentStatus, Sentence
 
 
 def list_documents() -> list[Document]:
@@ -19,6 +19,11 @@ def list_documents() -> list[Document]:
 def all_document_ids() -> list[int]:
     """Return the ids of every document."""
     return list(Document.objects.values_list("pk", flat=True))
+
+
+def ready_exists() -> bool:
+    """Whether at least one document is fully indexed."""
+    return Document.objects.filter(status=DocumentStatus.READY).exists()
 
 
 def get_document(document_id: int) -> Document | None:
